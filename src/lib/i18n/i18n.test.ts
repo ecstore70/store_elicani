@@ -81,6 +81,7 @@ describe("tradutor", () => {
       "landing.compareTitle",
       "storefront.addToCart",
       "storefront.orderTrack",
+      "stores.viewStore",
       "storefront.catalogUnavailable",
       "storefront.checkoutRequired",
       "storefront.sealCatalog",

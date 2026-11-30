@@ -770,6 +770,10 @@ export const en = {
   "stores.empty":
     "No stores are published yet — new storefronts appear here as soon as merchants activate them.",
 
+  "stores.viewStore": "View store",
+  "stores.featured": "Featured",
+  "stores.products": "Products",
+
   // ── termos/privacidade/FAQ (plataforma + loja) ─────────────────────────
   "legal.terms": "Terms of Use",
   "legal.privacy": "Privacy Policy",

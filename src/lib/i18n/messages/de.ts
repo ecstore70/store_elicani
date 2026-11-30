@@ -767,6 +767,10 @@ export const de: Messages = {
   "stores.empty":
     "Es sind noch keine Shops veröffentlicht – neue Schaufenster erscheinen hier, sobald sie aktiviert werden.",
 
+  "stores.viewStore": "Shop ansehen",
+  "stores.featured": "Empfohlen",
+  "stores.products": "Produkte",
+
   // ── termos/privacidade/FAQ (plataforma + loja) ─────────────────────────
   "legal.terms": "Nutzungsbedingungen",
   "legal.privacy": "Datenschutzerklärung",

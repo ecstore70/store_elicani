@@ -769,6 +769,10 @@ export const ptPT: Messages = {
   "stores.empty":
     "Ainda não há lojas publicadas — as novas vitrines aparecem aqui assim que forem activadas.",
 
+  "stores.viewStore": "Ver loja",
+  "stores.featured": "Em destaque",
+  "stores.products": "Produtos",
+
   // ── termos/privacidade/FAQ (plataforma + loja) ─────────────────────────
   "legal.terms": "Termos de Utilização",
   "legal.privacy": "Política de Privacidade",

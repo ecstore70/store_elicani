@@ -767,6 +767,10 @@ export const fr: Messages = {
   "stores.empty":
     "Aucune boutique n'est publiée pour le moment — les nouvelles vitrines apparaîtront ici dès leur activation.",
 
+  "stores.viewStore": "Voir la boutique",
+  "stores.featured": "En vedette",
+  "stores.products": "Produits",
+
   // ── termos/privacidade/FAQ (plataforma + loja) ─────────────────────────
   "legal.terms": "Conditions d'utilisation",
   "legal.privacy": "Politique de confidentialité",

@@ -738,6 +738,10 @@ export const zhHans: Messages = {
   "stores.empty":
     "还没有发布的商店——新店铺启用后会出现在这里。",
 
+  "stores.viewStore": "查看店铺",
+  "stores.featured": "精选商品",
+  "stores.products": "商品",
+
   // ── termos/privacidade/FAQ (plataforma + loja) ─────────────────────────
   "legal.terms": "使用条款",
   "legal.privacy": "隐私政策",

@@ -768,6 +768,10 @@ export const ar: Messages = {
   "stores.empty":
     "لا توجد متاجر منشورة بعد — تظهر المتاجر الجديدة هنا فور تفعيلها.",
 
+  "stores.viewStore": "عرض المتجر",
+  "stores.featured": "منتجات مميزة",
+  "stores.products": "المنتجات",
+
   // ── termos/privacidade/FAQ (plataforma + loja) ─────────────────────────
   "legal.terms": "شروط الاستخدام",
   "legal.privacy": "سياسة الخصوصية",

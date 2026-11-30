@@ -766,6 +766,10 @@ export const ja: Messages = {
   "stores.empty":
     "まだ公開中のストアはありません。新しく有効化されるとここに表示されます。",
 
+  "stores.viewStore": "ストアを見る",
+  "stores.featured": "おすすめ",
+  "stores.products": "商品",
+
   // ── termos/privacidade/FAQ (plataforma + loja) ─────────────────────────
   "legal.terms": "利用規約",
   "legal.privacy": "プライバシーポリシー",

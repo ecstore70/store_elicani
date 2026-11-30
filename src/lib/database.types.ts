@@ -665,6 +665,10 @@ export type Database = {
         }
         Returns: string
       }
+      showcase_products_by_sales: {
+        Args: { p_limit?: number; p_store_ids: string[] }
+        Returns: Json
+      }
       store_by_hostname: {
         Args: { p_hostname: string }
         Returns: {

@@ -772,6 +772,10 @@ export const ptBR: Messages = {
   "stores.empty":
     "Ainda não há lojas publicadas — novas vitrines aparecem aqui assim que forem ativadas.",
 
+  "stores.viewStore": "Ver loja",
+  "stores.featured": "Em destaque",
+  "stores.products": "Produtos",
+
   // ── termos/privacidade/FAQ (plataforma + loja) ─────────────────────────
   "legal.terms": "Termos de Uso",
   "legal.privacy": "Política de Privacidade",
