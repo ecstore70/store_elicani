@@ -18,9 +18,12 @@ import { fileURLToPath } from "node:url";
  *  • h1 da home da loja (prop `storeNameAsHeading`, MESMA classe) — só a
  *    home o passa;
  *  • sitemap com `/stores` + categorias pelos builders canônicos, sem
- *    fórmulas inline e sem URLs privadas;
- *  • proxy: 301 apex→subdomínio sem loop, guard de categoria com 404
- *    real, `/stores` fixo no host de marketing;
+ *    fórmulas inline, sem URLs privadas e com paginação explícita
+ *    (PostgREST pode truncar resposta sem erro);
+ *  • proxy: 301 apex→subdomínio sem loop, 301 de www e dos documentos
+ *    institucionais, 404 real ANTES do redirect em loja inexistente
+ *    (sem cadeia 301→404), guard de categoria com 404 real, `/stores`
+ *    fixo no host de marketing;
  *  • noindex: /app (defesa em profundidade) + checkout intacto;
  *  • robots.txt inalterado (Allow-all, sem Disallow).
  */
@@ -218,6 +221,31 @@ describe("sitemap — builders canônicos, /stores e categorias", () => {
     assert.match(src, /catch \{/);
     assert.match(src, /mantém ao menos a home no sitemap/);
   });
+
+  it("paginação explícita: range + ordem estável nas 4 seções + limites", () => {
+    // O PostgREST pode limitar linhas por resposta — sem isto, o sitemap
+    // sairia truncado sem erro (URLs somem do Search Console). Só o
+    // CÓDIGO conta: comentários podem citar os literais.
+    assert.equal(
+      (code.match(/\.range\(from, to\)/g) ?? []).length,
+      4,
+      "stores, products, faq e categories paginados",
+    );
+    assert.equal(
+      (code.match(/\.order\("id"\)/g) ?? []).length,
+      4,
+      "OFFSET determinístico por id em todas as seções",
+    );
+    assert.match(code, /fetchAllPages\(/);
+    const paginate = read("src/lib/sitemap/paginate.ts");
+    assert.match(paginate, /SITEMAP_PAGE_SIZE/);
+    assert.match(paginate, /SITEMAP_MAX_ROWS_PER_SECTION/);
+    assert.match(
+      paginate,
+      /from \+= batch\.length/,
+      "avança pelo recebido (clamp do servidor nunca perde linha)",
+    );
+  });
 });
 
 describe("proxy — canônica de host + guard de categoria", () => {
@@ -237,6 +265,14 @@ describe("proxy — canônica de host + guard de categoria", () => {
     assert.ok(branch.includes('domain !== "localhost"'), "dev local intacto");
     assert.ok(branch.includes("inStoreFamily"), "só hosts da família");
     assert.ok(branch.includes("request.nextUrl.clone()"), "path+query preservados");
+    // 404 ANTES do 301: loja inexistente nunca gera cadeia redirect→404.
+    const missingCheck = branch.indexOf('status === "missing"');
+    const redirect = branch.indexOf("NextResponse.redirect(url, 301)");
+    assert.ok(missingCheck >= 0, "status da loja consultado no ramo 0c");
+    assert.ok(
+      missingCheck >= 0 && missingCheck < redirect,
+      "404 real ANTES do 301 (sem cadeia 301→404)",
+    );
   });
 
   it("1e: categoria inexistente/cruzada/inativa → 404 real; UUID → 301 slug", () => {
@@ -272,7 +308,20 @@ describe("proxy — canônica de host + guard de categoria", () => {
       src.indexOf("0c. forma canônica"),
     );
     assert.ok(docs.includes('pathname === "/terms"'));
-    assert.ok(docs.includes("NextResponse.redirect(url)"));
+    // Contrato 307 → 301 (Fase 1): URL institucional é permanente, o
+    // crawler não deve retestar a cada crawl.
+    assert.ok(
+      docs.includes("NextResponse.redirect(url, 301)"),
+      "301 permanente para o host de marketing",
+    );
+  });
+
+  it("1: www → apex 301 permanente (alias permanente, nunca 307)", () => {
+    const www = src.slice(src.indexOf("── 1. www"), src.indexOf("── 1c."));
+    assert.ok(
+      www.includes("NextResponse.redirect(url, 301)"),
+      "301, não 307",
+    );
   });
 });
 

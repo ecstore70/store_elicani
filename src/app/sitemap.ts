@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { getMarketingUrl } from "@/lib/env";
+import { fetchAllPages } from "@/lib/sitemap/paginate";
 import { createPublicClient } from "@/lib/supabase/public";
 import {
   categoryCanonicalUrl,
@@ -22,6 +23,10 @@ import {
  *   vaze URL de loja desativada.
  * - Se a consulta falhar (rede/RLS), o sitemap ainda entrega a home — um
  *   erro transitório nunca pode quebrar o Search Console.
+ * - Cada seção é lida PAGINADA (`fetchAllPages` + `.range()` + ordem por
+ *   `id`): o PostgREST pode limitar silenciosamente o nº de linhas de uma
+ *   resposta e uma query só sairia TRUNCADA sem erro — ver
+ *   src/lib/sitemap/paginate.ts (limites explícitos + teto documentado).
  *
  * URLs: SEMPRE pelos builders de stores/metadata.ts (fonte única da
  * fórmula canônica — canônica, OG e sitemap nunca divergem): loja =
@@ -77,28 +82,52 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const supabase = createPublicClient();
-    const [storesResult, productsResult, faqResult, categoriesResult] =
-      await Promise.all([
+    // Paginação explícita por seção (fetchAllPages): o PostgREST pode
+    // limitar silenciosamente o nº de linhas de uma resposta e uma query
+    // só sairia TRUNCADA sem nenhum erro. `.order("id")` em todas as
+    // seções torna o OFFSET determinístico. Erro em qualquer página
+    // descarta a seção inteira (all-or-nothing, como antes) — menos a
+    // loja, que propaga e cai no fallback home-only.
+    const [stores, products, faqItems, categories] = await Promise.all([
+      fetchAllPages((from, to) =>
         supabase
           .from("stores")
           .select("id, slug, updated_at, terms, privacy_policy")
-          .eq("is_active", true),
-        supabase.from("products").select("id, store_id, slug, updated_at"),
-        // RLS pública = só itens de lojas ATIVAS (nenhuma URL de loja
-        // inativada vaza para cá). Falha → segue sem as URLs de FAQ.
-        supabase.from("store_faq_items").select("store_id, updated_at"),
-        // RLS pública = só categorias de lojas ATIVAS; o filtro is_active
-        // é redundante de propósito (inativa some da vitrine e do sitemap).
-        // Falha → segue sem as URLs de categoria.
+          .eq("is_active", true)
+          .order("id")
+          .range(from, to),
+      ),
+      // RLS pública = só produtos de lojas ATIVAS; falha → segue sem as
+      // URLs de produto.
+      fetchAllPages((from, to) =>
+        supabase
+          .from("products")
+          .select("id, store_id, slug, updated_at")
+          .order("id")
+          .range(from, to),
+      ).catch(() => null),
+      // RLS pública = só itens de lojas ATIVAS (nenhuma URL de loja
+      // inativada vaza para cá). Falha → segue sem as URLs de FAQ.
+      fetchAllPages((from, to) =>
+        supabase
+          .from("store_faq_items")
+          .select("store_id, updated_at")
+          .order("id")
+          .range(from, to),
+      ).catch(() => null),
+      // RLS pública = só categorias de lojas ATIVAS; o filtro is_active
+      // é redundante de propósito (inativa some da vitrine e do sitemap).
+      // Falha → segue sem as URLs de categoria.
+      fetchAllPages((from, to) =>
         supabase
           .from("categories")
           .select("id, store_id, slug, updated_at")
-          .eq("is_active", true),
-      ]);
+          .eq("is_active", true)
+          .order("id")
+          .range(from, to),
+      ).catch(() => null),
+    ]);
 
-    if (storesResult.error) throw new Error(storesResult.error.message);
-
-    const stores = storesResult.data ?? [];
     const slugByStoreId = new Map(
       stores.map((store) => [store.id, store.slug] as const),
     );
@@ -114,8 +143,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // conteúdo é 404 e nunca entra no sitemap). FAQ: presença e
     // lastModified vêm dos itens (edição mais recente da loja).
     const faqByStoreId = new Map<string, string>();
-    if (!faqResult.error && faqResult.data) {
-      for (const item of faqResult.data) {
+    if (faqItems) {
+      for (const item of faqItems) {
         const previous = faqByStoreId.get(item.store_id);
         if (!previous || item.updated_at > previous) {
           faqByStoreId.set(item.store_id, item.updated_at);
@@ -155,8 +184,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Categorias ativas — mesma fórmula da canônica/OG. Loja inativa ou
     // ausente → fora do sitemap (slugByStoreId não a conhece).
     const categoryEntries: MetadataRoute.Sitemap = [];
-    if (!categoriesResult.error && categoriesResult.data) {
-      for (const category of categoriesResult.data) {
+    if (categories) {
+      for (const category of categories) {
         const slug = slugByStoreId.get(category.store_id);
         if (!slug) continue;
         categoryEntries.push({
@@ -169,8 +198,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
 
     const productEntries: MetadataRoute.Sitemap = [];
-    if (!productsResult.error && productsResult.data) {
-      for (const product of productsResult.data) {
+    if (products) {
+      for (const product of products) {
         const slug = slugByStoreId.get(product.store_id);
         if (!slug) continue; // loja inativa ou ausente → fora do sitemap
         productEntries.push({

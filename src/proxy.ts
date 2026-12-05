@@ -6,10 +6,12 @@
  *     (blog externo no Blogger; 301 permanente preservando caminho e query);
  *  0b. Manter /terms, /privacy, /faq e /stores no host de MARKETING
  *      (conteúdo institucional; alinhado à metadataBase, à canônica e ao
- *      sitemap);
+ *      sitemap; 301 permanente — URL institucional não muda de host);
  *  0c. Forma canônica da loja: {qualquer host da família}/store/{slug}/…
  *      → {slug}.{domain}/… (301 permanente — o apex duplicava o conteúdo
  *      do subdomínio; rel=canonical fica como segunda rede de segurança);
+ *      loja INEXISTENTE nunca redireciona: 404 real AQUI, antes do 301
+ *      (301 → 404 é cadeia que custa crawl);
  *  1. Encaminhar {slug}.{NEXT_PUBLIC_STORE_DOMAIN}/ → /store/[slug]
  *     (arquitetura de wildcard pronta para o storefront público);
  *  1b. Distinguir loja INEXISTENTE (404 real) de loja INATIVA: a inativa
@@ -31,7 +33,8 @@
  *     existe ou a encomenda não existe/pertence a outra loja (capability
  *     URL do comprador — nunca vazar estado de tenant); loja inativa →
  *     estado indisponível;
- *  2. Redirecionar www → domínio principal;
+ *  2. Redirecionar www → domínio principal (301 permanente — mesmo
+ *      conteúdo no apex, o host nunca é o canônico);
  *  2b. Manter páginas de auth (/login, /signup, …) no host canônico —
  *      evita o split dos cookies PKCE entre alias e host do app;
  *  2c. Manter /terms, /privacy, /faq, /stores no host de MARKETING
@@ -345,7 +348,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // redireciona para si própria via host do app (cadeia circular) e cada
   // clique do rodapé pula de domínio. Servidos sob um subdomínio de LOJA
   // misturariam identidades (conteúdo institucional com cara de loja) —
-  // qualquer host ≠ marketing recebe 307 para o host de marketing.
+  // qualquer host ≠ marketing recebe 301 permanente para o host de
+  // marketing (a URL é estável: 307 convidava o crawler a retestar).
   // As demais rotas (landing, /app, vitrine) não são afetadas.
   const marketingHost = new URL(getMarketingUrl()).hostname;
   const isPlatformDocPath =
@@ -356,7 +360,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (isPlatformDocPath && hostname !== marketingHost) {
     const url = request.nextUrl.clone();
     url.hostname = marketingHost;
-    return NextResponse.redirect(url);
+    return NextResponse.redirect(url, 301);
   }
 
   // ── 0c. forma canônica da loja: {host da família}/store/{slug}/… → … ───
@@ -367,6 +371,14 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // /store/{slug}/… — duplicata. Consolidamos com 301 permanente para
   // {slug}.{domain} preservando caminho e query (rel=canonical fica como
   // segunda rede de segurança, como pedido).
+  //
+  // Loja INEXISTENTE nunca redireciona: 301 → destino 404 é cadeia (o
+  // Search Console segue o redirect só para cair em 404 — perda de crawl
+  // e sinal misto). O status é consultado ANTES do redirect: missing →
+  // 404 real AQUI, no host pedido; INATIVA continua redirecionando (a
+  // página dela no subdomínio é o estado indisponível: 200 + noindex);
+  // falha em aberto → "active" → redirect como antes (a página
+  // revalida).
   //
   // Sem loop: no destino extractStoreSlug(host) === slug → a regra não
   // dispara. Slugs que não podem virar subdomínio (reservados/inválidos)
@@ -388,6 +400,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       slugCanBeSubdomain &&
       extractStoreSlug(hostname, domain) !== pathSlug
     ) {
+      const status = await getStoreStatus(pathSlug);
+      if (status === "missing") {
+        const rewrite = NextResponse.rewrite(new URL("/_not-found", request.url));
+        return new NextResponse(rewrite.body, { status: 404, headers: rewrite.headers });
+      }
       const url = request.nextUrl.clone();
       url.hostname = `${pathSlug}.${domain}`;
       return NextResponse.redirect(url, 301);
@@ -398,7 +415,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (hostname === `www.${domain}`) {
     const url = request.nextUrl.clone();
     url.hostname = domain;
-    return NextResponse.redirect(url);
+    return NextResponse.redirect(url, 301);
   }
 
   // ── 1c. página de produto: só existe para catálogo público ─────────────
