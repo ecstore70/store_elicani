@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { CategoryChips } from "@/components/marketplace/category-chips";
 import { EmptyState } from "@/components/marketplace/empty-state";
-import { MarketplaceSkeleton } from "@/components/marketplace/marketplace-skeleton";
 import { ProductRail } from "@/components/marketplace/product-rail";
 import { SearchForm } from "@/components/marketplace/search-form";
 import { SectionHeader } from "@/components/marketplace/section-header";
 import { StoreCard } from "@/components/marketplace/store-card";
 import { Logo } from "@/components/shared/logo";
-import type { Locale } from "@/lib/i18n/config";
 import { getLocale } from "@/lib/i18n/locale";
-import { createTranslator, type Translator } from "@/lib/i18n/translate";
+import { createTranslator } from "@/lib/i18n/translate";
 import {
   getMarketplaceStats,
   listMarketplaceBestSellers,
@@ -75,33 +72,9 @@ const EMPTY_STATS: MarketplaceStats = {
 export default async function StoresPage() {
   const locale = await getLocale();
   const t = createTranslator(locale);
-  return (
-    // Suspense INTERNO (não `loading.tsx` de segmento): o fallback
-    // esvazia só ESTA árvore — `/stores/categories/*` fica sem
-    // boundary, então o `notFound()` daquele caminho cai ANTES do
-    // primeiro byte e devolve 404 real. Com `loading.tsx` em `stores/`
-    // o streaming já teria começado no shell e o status ficaria 200
-    // (docs loading.md, "Status codes"; a alternativa oficial — checar
-    // no proxy — duplicaria o gate de categoria; a fonte única
-    // continua sendo esta página).
-    <Suspense fallback={<MarketplaceSkeleton />}>
-      <MarketplaceHome locale={locale} t={t} />
-    </Suspense>
-  );
-}
-
-/**
- * Conteúdo da home — filho do Suspense acima (queries por requisição).
- * Sem lojas → nenhuma query de catálogo (estado vazio já responde).
- */
-async function MarketplaceHome({
-  locale,
-  t,
-}: {
-  locale: Locale;
-  t: Translator;
-}) {
   const stores = await listActivePublicStores();
+
+  // Sem lojas → nenhuma query de catálogo (estado vazio já responde).
   const [stats, bestSellers, featured, newest] =
     stores.length > 0
       ? await Promise.all([

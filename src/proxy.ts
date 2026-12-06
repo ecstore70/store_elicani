@@ -34,6 +34,9 @@
  *     existe ou a encomenda não existe/pertence a outra loja (capability
  *     URL do comprador — nunca vazar estado de tenant); loja inativa →
  *     estado indisponível;
+ *  1g. Responder 404 real em /stores/categories/{slug} quando a categoria
+ *     fora do gate do marketplace (loja elegível + produto disponível —
+ *     mesma seleção da página e do sitemap);
  *  2. Redirecionar www → domínio principal (301 permanente — mesmo
  *      conteúdo no apex, o host nunca é o canônico);
  *  2b. Manter páginas de auth (/login, /signup, …) no host canônico —
@@ -299,6 +302,53 @@ async function lookupOrderPublic(
   }
 }
 
+/**
+ * A categoria do MARKETPLACE existe para o gate da home `/stores`?
+ *
+ * Espelho EXATO de `getMarketplaceStats` + `aggregateMarketplaceCategories`
+ * (src/lib/marketplace/queries.ts) — a fonte única da página: categoria
+ * ATIVA de loja ELEGÍVEL (3.º estado `marketplace_enabled` + `is_active`)
+ * com ao menos 1 produto DISPONÍVEL. O sitemap publica a mesma seleção,
+ * então proxy, página e sitemap nunca divergem.
+ *
+ * `found: false` → 404 real; falha em aberto em erro de rede/DB
+ * (`found: true` — a página revalida e decide por conta própria, mesmo
+ * contrato dos ramos 1c–1f).
+ */
+async function lookupMarketplaceCategory(
+  categorySlug: string,
+): Promise<{ found: boolean }> {
+  try {
+    const publicClient = createServerClient<Database>(getSupabaseUrl(), getSupabaseAnonKey(), {
+      cookies: { getAll: () => [], setAll: () => {} },
+    });
+    // Homônimas em lojas diferentes são possíveis (slug é por loja) —
+    // a elegibilidade entra na query e o conjunto curto é decidido em
+    // TS, mesmo caminho de decisão da página.
+    const { data: categories, error } = await publicClient
+      .from("categories")
+      .select("id, store:stores(marketplace_enabled, is_active)")
+      .eq("slug", categorySlug)
+      .eq("is_active", true);
+    if (error) return { found: true }; // falha em aberto
+    const eligibleIds = (categories ?? [])
+      .filter((row) => row.store?.marketplace_enabled && row.store?.is_active)
+      .map((row) => row.id);
+    if (eligibleIds.length === 0) return { found: false };
+
+    const { data: products, error: productError } = await publicClient
+      .from("products")
+      .select("id")
+      .in("category_id", eligibleIds)
+      .eq("is_available", true)
+      .limit(1);
+    if (productError) return { found: true }; // falha em aberto
+    return { found: (products?.length ?? 0) > 0 };
+  } catch {
+    return { found: true }; // falha em aberto
+  }
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
   const host = request.headers.get("host") ?? "";
@@ -542,6 +592,25 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
         const rewrite = NextResponse.rewrite(new URL("/_not-found", request.url));
         return new NextResponse(rewrite.body, { status: 404, headers: rewrite.headers });
       }
+    }
+  }
+
+  // ── 1g. categorias do MARKETPLACE: /stores/categories/{slug} ───────────
+  //
+  // Mesma armadilha dos ramos 1c–1f (soft-404 sob cacheComponents/PPR):
+  // sem este check, o notFound() da página de categoria do marketplace
+  // cairia no hole dinâmico com status 200. O check espelha o gate da
+  // página (e do sitemap): categoria ATIVA de loja ELEGÍVEL com ao menos
+  // 1 produto DISPONÍVEL. Só chega aqui o host de MARKETING (a regra 0b
+  // já redirecionou /stores/* de qualquer host de loja). Falha em aberto
+  // → a página revalida (nada é redirecionado no escuro).
+  const marketplaceCategoryPath =
+    /^\/stores\/categories\/([^/]+)\/?$/.exec(pathname);
+  if (marketplaceCategoryPath) {
+    const lookup = await lookupMarketplaceCategory(marketplaceCategoryPath[1]);
+    if (!lookup.found) {
+      const rewrite = NextResponse.rewrite(new URL("/_not-found", request.url));
+      return new NextResponse(rewrite.body, { status: 404, headers: rewrite.headers });
     }
   }
 
