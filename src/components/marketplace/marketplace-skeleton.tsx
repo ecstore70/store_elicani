@@ -1,10 +1,18 @@
 /**
- * Skeleton do segmento `/stores/*` — shell estático enquanto as queries
- * do marketplace resolvem (rotas `instant = false`, dados por
- * requisição). Server component leve, sem texto i18n (placeholder
- * visual puro, `aria-hidden` — o conteúdo real assume em seguida).
+ * Skeleton do marketplace (`/stores*`) — placeholder visual puro enquanto
+ * as queries resolvem (rotas `instant = false`, dados por requisição).
+ * Server component leve, sem texto i18n (placeholder `aria-hidden` — o
+ * conteúdo real assume em seguida).
+ *
+ * NÃO é um `loading.tsx` de segmento em `stores/`: tal boundary também
+ * envolveria `/stores/categories/*`, e com o streaming já iniciado o
+ * `notFound()` daquele caminho perderia o status 404 (vira 200 +
+ * noindex — docs loading.md, "Status codes"). Por isso a home usa este
+ * skeleton como fallback de Suspense INTERNO (árvore só dela) e as
+ * rotas sem caminho de 404 (listagem/busca) o usam como `loading.tsx`
+ * próprio.
  */
-export default function MarketplaceLoading() {
+export function MarketplaceSkeleton() {
   return (
     <div
       aria-hidden="true"
