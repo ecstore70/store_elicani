@@ -56,12 +56,17 @@ const loadCategory = cache(async (categorySlug: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { categorySlug } = await params;
   const { category } = await loadCategory(categorySlug);
+
+  // 404 ANTES do streaming começar: `stores/loading.tsx` faz o shell
+  // (fallback) esvaziar primeiro — um notFound() só no render cairia
+  // DEPOIS do primeiro byte → status 200 + UI de 404 = soft-404 (docs
+  // not-found.md: "Before streaming starts… 404. After streaming
+  // starts… status remains 200"). A metadata resolve antes do shell,
+  // então AQUI o status ainda é ajustável — mesma semântica de 404 da
+  // categoria da vitrine (que não tem loading boundary).
+  if (!category) notFound();
+
   const t = createTranslator(await getLocale());
-
-  if (!category) {
-    return { title: { absolute: t("storefront.notFound") } };
-  }
-
   const title = `Elicani — ${category.name}`;
   const description = t("marketplace.metaCategory", {
     name: category.name,
