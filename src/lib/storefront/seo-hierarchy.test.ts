@@ -210,6 +210,22 @@ describe("sitemap — builders canônicos, /stores e categorias", () => {
     assert.match(src, /category\.slug \?\? category\.id/, "UUID só como fallback");
   });
 
+  it("marketplace: /stores/products estático + categorias elegíveis com produto", () => {
+    // listagem estática publicada no sitemap; /stores/search fica de
+    // FORA (robots noindex,follow — não indexar resultado de busca).
+    assert.match(src, /`\$\{marketingUrl\}\/stores\/products`/);
+    // categorias agregadas só das lojas ELEGÍVEIS (3.º estado de
+    // publicação), deduplicadas por slug (categorias são por loja):
+    assert.match(src, /\.filter\(\(store\) => store\.marketplace_enabled\)/);
+    assert.match(
+      src,
+      /`\$\{marketingUrl\}\/stores\/categories\/\$\{category\.slug\}`/,
+    );
+    // gate de produto DISPONÍVEL: a página de categoria responde 404
+    // sem produto — sem este cálculo o sitemap publicaria URL 404.
+    assert.match(src, /categoryIdsWithProduct/);
+  });
+
   it("nunca URLs privadas (auth/painel/checkout) — só código olhado", () => {
     assert.ok(!code.includes("/app"));
     assert.ok(!code.includes("/login"));

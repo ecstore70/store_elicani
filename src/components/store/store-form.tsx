@@ -393,6 +393,39 @@ export function StoreForm({
         </FormSection>
       )}
 
+      {/* Publicação no MARKETPLACE (3.º estado) — presente nos DOIS modos:
+          no create nasce marcado (publicação explícita ao criar); no
+          update reflete `stores.marketplace_enabled` via initialValues. O
+          servidor grava no payload do form (nunca só UI). */}
+      <FormSection title={t("marketplace.publishTitle")}>
+        <div className="flex items-start gap-3 sm:col-span-2">
+          <input
+            id="marketplace_enabled"
+            name="marketplace_enabled"
+            type="checkbox"
+            checked={values.marketplace_enabled === "true"}
+            onChange={(event) =>
+              update(
+                "marketplace_enabled",
+                event.target.checked ? "true" : "false",
+              )
+            }
+            className="mt-0.5 size-4 shrink-0 rounded accent-brand-primary"
+          />
+          <div className="space-y-0.5">
+            <label
+              htmlFor="marketplace_enabled"
+              className="cursor-pointer text-sm font-medium"
+            >
+              {t("marketplace.publishLabel")}
+            </label>
+            <p className="text-sm text-muted-foreground">
+              {t("marketplace.publishDescription")}
+            </p>
+          </div>
+        </div>
+      </FormSection>
+
       <div className="flex justify-end border-t border-border/70 pt-6">
         <Button type="submit" size="lg" disabled={pending}>
           {pending && (

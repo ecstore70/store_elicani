@@ -4,7 +4,8 @@
  * Responsabilidades da Fase 1:
  *  0. Redirecionar valorfacil.elicani.site → valorfacil.blogspot.com
  *     (blog externo no Blogger; 301 permanente preservando caminho e query);
- *  0b. Manter /terms, /privacy, /faq e /stores no host de MARKETING
+ *  0b. Manter /terms, /privacy, /faq e /stores (com o marketplace
+ *      /stores/*) no host de MARKETING
  *      (conteúdo institucional; alinhado à metadataBase, à canônica e ao
  *      sitemap; 301 permanente — URL institucional não muda de host);
  *  0c. Forma canônica da loja: {qualquer host da família}/store/{slug}/…
@@ -356,7 +357,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     pathname === "/terms" ||
     pathname === "/privacy" ||
     pathname === "/faq" ||
-    pathname === "/stores";
+    // `/stores` E todo o marketplace novo (/stores/products,
+    // /stores/categories/…, /stores/search) — prefixo, não igualdade:
+    // o diretório é conteúdo da PLATAFORMA; servido sob subdomínio de
+    // loja viraria "cara de loja" (mistura de identidades).
+    pathname === "/stores" ||
+    pathname.startsWith("/stores/");
   if (isPlatformDocPath && hostname !== marketingHost) {
     const url = request.nextUrl.clone();
     url.hostname = marketingHost;

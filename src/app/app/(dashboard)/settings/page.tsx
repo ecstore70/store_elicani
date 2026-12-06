@@ -62,6 +62,9 @@ export default async function SettingsPage() {
               opening_hours: store.opening_hours ?? "",
               instagram_url: store.instagram_url ?? "",
               facebook_url: store.facebook_url ?? "",
+              // Estado REAL da loja no form (senão o default "true" do
+              // form mostraria marcado o que está recolhido no banco).
+              marketplace_enabled: store.marketplace_enabled ? "true" : "false",
             }}
           />
         </CardContent>

@@ -29,6 +29,13 @@ export const STORE_FORM_FIELDS = [
   "opening_hours",
   "instagram_url",
   "facebook_url",
+  // 3.º estado de publicação (elegível ao marketplace /stores/*) — valor
+  // STRING no form como todos os demais ("true"/"false"); o payload
+  // converte para boolean. Default "true" no `emptyStoreFormValues` =
+  // checkbox marcado por padrão na criação (publicação explícita ao
+  // criar); nas definições o valor REAL da loja é passado em
+  // `initialValues` (opt-out sincronizado com o banco).
+  "marketplace_enabled",
 ] as const;
 
 export type StoreFormField = (typeof STORE_FORM_FIELDS)[number];
@@ -79,6 +86,7 @@ export function emptyStoreFormValues(): StoreFormValues {
     opening_hours: "",
     instagram_url: "",
     facebook_url: "",
+    marketplace_enabled: "true",
   };
 }
 

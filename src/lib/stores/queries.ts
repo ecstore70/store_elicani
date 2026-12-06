@@ -148,19 +148,32 @@ export async function getPublicStoreBySlug(slug: string): Promise<PublicStore | 
   return data;
 }
 
-/** Resumo de loja para o cartão do diretório público /stores. */
+/**
+ * Resumo de loja para o cartão do diretório público /stores.
+ *
+ * `country` é ISO alpha-2 (dado REAL da loja, exibido no cartão do
+ * marketplace e usado como interface de filtro de localização — sem
+ * motor de geo-ranking). Não entra no `Pick` do `PublicStore` de propósito:
+ * as queries da vitrine não selecionam a coluna, e o tipo do card deve
+ * espelhar o SELECT desta função, não a tabela inteira.
+ */
 export type PublicStoreSummary = Pick<
   PublicStore,
-  "id" | "name" | "slug" | "description" | "logo_url" | "banner_url"
->;
+  "id" | "name" | "slug" | "description" | "logo_url" | "banner_url" | "currency"
+> & {
+  country: string | null;
+};
 
 /**
  * Lojas ATIVAS para o diretório público /stores — a ponte crawlável
  * plataforma → lojas (o sitemap não é a única relação entre elas).
  *
- * Cliente SEM SESSÃO (anon): o RLS público devolve só lojas ativas e o
- * filtro `.eq("is_active", true)` é redundante de propósito (defesa em
- * profundidade, igual ao sitemap). Campos mínimos de cartão, selecionados
+ * Cliente SEM SESSÃO (anon): o RLS público devolve só lojas ativas e os
+ * filtros `.eq("is_active", true)` + `.eq("marketplace_enabled", true)`
+ * são redundantes de propósito (defesa em profundidade, igual ao sitemap):
+ * o RLS cobre o estado 2 (público) e a aplicação acrescenta o estado 3
+ * (elegível ao marketplace) — o 3.º estado é filtro de APLICAÇÃO, nunca
+ * de policy (nenhuma policy nova). Campos mínimos de cartão, selecionados
  * explicitamente (nada de "*") — `owner_id` em especial nunca sai daqui.
  * Ordenação estável por nome: mesmos dados → mesma ordem.
  *
@@ -173,8 +186,9 @@ export async function listActivePublicStores(): Promise<PublicStoreSummary[]> {
 
   const { data, error } = await supabase
     .from("stores")
-    .select("id, name, slug, description, logo_url, banner_url")
+    .select("id, name, slug, description, logo_url, banner_url, country, currency")
     .eq("is_active", true)
+    .eq("marketplace_enabled", true)
     .order("name", { ascending: true });
 
   if (error) {

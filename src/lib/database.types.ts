@@ -548,6 +548,7 @@ export type Database = {
           is_active: boolean
           language: string
           logo_url: string | null
+          marketplace_enabled: boolean
           name: string
           opening_hours: string | null
           owner_id: string
@@ -582,6 +583,7 @@ export type Database = {
           is_active?: boolean
           language?: string
           logo_url?: string | null
+          marketplace_enabled?: boolean
           name: string
           opening_hours?: string | null
           owner_id: string
@@ -616,6 +618,7 @@ export type Database = {
           is_active?: boolean
           language?: string
           logo_url?: string | null
+          marketplace_enabled?: boolean
           name?: string
           opening_hours?: string | null
           owner_id?: string
@@ -646,6 +649,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      marketplace_products_by_sales: {
+        Args: { p_limit?: number; p_store_ids: string[] }
+        Returns: Json
+      }
       order_public_status: {
         Args: { p_order_id: string; p_store_slug: string }
         Returns: Json

@@ -36,6 +36,9 @@ function codeOnly(source: string): string {
 const PAGE = "src/app/(marketing)/stores/page.tsx";
 const LAYOUT = "src/app/(marketing)/layout.tsx";
 const QUERIES = "src/lib/stores/queries.ts";
+// O cartão de loja foi extraído para componente (reuso entre a home do
+// marketplace e futuras listagens) — o contrato do <a href> vive aqui.
+const STORE_CARD = "src/components/marketplace/store-card.tsx";
 
 describe("/stores — diretório público crawlável", () => {
   const src = read(PAGE);
@@ -70,13 +73,19 @@ describe("/stores — diretório público crawlável", () => {
   });
 
   it("links REAIS <a href> no URL canônico da loja (storePublicUrl)", () => {
-    assert.match(code, /<a/, "elemento âncora nativo");
+    // O link mora no componente StoreCard (a página só o renderiza) —
+    // o contrato é o MESMO: âncora nativa + helper canônico + nome real.
+    const cardCode = codeOnly(read(STORE_CARD));
+    assert.match(cardCode, /<a/, "elemento âncora nativo");
     assert.match(
-      code,
+      cardCode,
       /href=\{storePublicUrl\(store\.slug\)\}/,
       "href = mesmo helper canônico do sitemap",
     );
-    assert.match(code, /store\.name/, "texto do link = nome real da loja");
+    assert.match(cardCode, /store\.name/, "texto do link = nome real da loja");
+    assert.match(code, /<StoreCard\b/, "página renderiza o cartão (sem link à mão)");
+    // A página não monta URL de loja por conta própria:
+    assert.ok(!code.includes("storePublicUrl("), "sem helper canônico na página");
   });
 
   it("sem structured data falso (nenhum JSON-LD nesta página)", () => {
@@ -99,12 +108,21 @@ describe("consulta do diretório (listActivePublicStores)", () => {
 
   it("só lojas ativas (RLS + filtro redundante de propósito)", () => {
     assert.ok(fn.includes('.eq("is_active", true)'), "filtro explícito de ativas");
+    // 3.º estado de publicação (migração 20261206120000): o diretório
+    // /stores agrega SÓ lojas elegíveis — o RLS continua igual; este
+    // filtro é redundante de propósito (mesma convenção de "ativas").
+    assert.ok(
+      fn.includes('.eq("marketplace_enabled", true)'),
+      "filtro explícito de elegibilidade ao marketplace",
+    );
   });
 
   it("campos mínimos de cartão, selecionados explicitamente", () => {
     assert.ok(
-      fn.includes('select("id, name, slug, description, logo_url, banner_url")'),
-      "select explícito (nunca *)",
+      fn.includes(
+        'select("id, name, slug, description, logo_url, banner_url, country, currency")',
+      ),
+      "select explícito (nunca *) — country/currency = dados reais do cartão",
     );
     assert.ok(!fn.includes("owner_id"), "owner_id nunca sai daqui");
     assert.ok(!fn.includes("whatsapp"), "sem contato pessoal no cartão");

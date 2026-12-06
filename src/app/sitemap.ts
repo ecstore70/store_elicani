@@ -63,6 +63,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.7,
     },
+    // Listagem do MARKETPLACE (agregação de catálogos) — página real de
+    // conteúdo, rota publicada no build. `/stores/search` fica de fora
+    // (noindex,follow) e as categorias do marketplace entram pela seção
+    // dinâmica lá embaixo (só as que têm produto).
+    {
+      url: `${marketingUrl}/stores/products`,
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
+    },
     {
       url: `${marketingUrl}/terms`,
       changeFrequency: "yearly" as const,
@@ -92,17 +101,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       fetchAllPages((from, to) =>
         supabase
           .from("stores")
-          .select("id, slug, updated_at, terms, privacy_policy")
+          // `marketplace_enabled` alimenta a seção de categorias do
+          // marketplace (3.º estado de publicação) — sem query extra.
+          .select(
+            "id, slug, updated_at, terms, privacy_policy, marketplace_enabled",
+          )
           .eq("is_active", true)
           .order("id")
           .range(from, to),
       ),
       // RLS pública = só produtos de lojas ATIVAS; falha → segue sem as
-      // URLs de produto.
+      // URLs de produto (e sem categorias do marketplace — que precisam
+      // do gate de produto disponível para nunca publicar URL 404).
       fetchAllPages((from, to) =>
         supabase
           .from("products")
-          .select("id, store_id, slug, updated_at")
+          .select("id, store_id, slug, updated_at, category_id, is_available")
           .order("id")
           .range(from, to),
       ).catch(() => null),
@@ -213,11 +227,46 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     }
 
+    // ── Categorias do MARKETPLACE (agregação /stores/*) ────────────────
+    // Reusa as DUAS listas já paginadas (nenhuma query nova): categorias
+    // das lojas ELEGÍVEIS (3.º estado) + gate de produto DISPONÍVEL —
+    // a página de categoria responde 404 sem produto, então o sitemap
+    // nunca publica aquela URL. Dedupe por slug (categorias são por loja;
+    // mesmo slug em duas lojas = UMA URL agregada). Sem lastModified:
+    // a página agrega N lojas — não existe uma data honesta por item.
+    const marketplaceStoreIds = new Set(
+      stores
+        .filter((store) => store.marketplace_enabled)
+        .map((store) => store.id),
+    );
+    const marketplaceCategoryEntries: MetadataRoute.Sitemap = [];
+    if (products) {
+      const categoryIdsWithProduct = new Set(
+        products
+          .filter((product) => product.is_available && product.category_id)
+          .map((product) => product.category_id),
+      );
+      const seenSlugs = new Set<string>();
+      for (const category of categories ?? []) {
+        if (!category.slug) continue; // sem slug → sem URL (UUID fora)
+        if (!marketplaceStoreIds.has(category.store_id)) continue;
+        if (!categoryIdsWithProduct.has(category.id)) continue;
+        if (seenSlugs.has(category.slug)) continue;
+        seenSlugs.add(category.slug);
+        marketplaceCategoryEntries.push({
+          url: `${marketingUrl}/stores/categories/${category.slug}`,
+          changeFrequency: "weekly" as const,
+          priority: 0.7,
+        });
+      }
+    }
+
     entries.push(
       ...storeEntries,
       ...policyEntries,
       ...categoryEntries,
       ...productEntries,
+      ...marketplaceCategoryEntries,
     );
   } catch {
     // Rede/RLS fora do ar: mantém ao menos a home no sitemap.

@@ -18,7 +18,9 @@ import { isValidSale } from "../reports/aggregate.ts";
  *    sem o outro reprova o teste);
  *  • o RPC é SECURITY DEFINER com search_path fixo, filtra loja ATIVA e
  *    produto DISPONÍVEL dentro do corpo e NUNCA devolve PII;
- *  • a interface não alega "mais vendidos" (a origem é interna).
+ *  • a interface amarra CADA rótulo à sua fonte real (vendas = RPC
+ *    global, destaque = flag do comerciante, novidades = data) — a
+ *    alegação de ranking só existe junto do dado que a sustenta.
  */
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -29,7 +31,6 @@ const read = (relative: string) =>
 
 const QUERIES = "src/lib/catalog/queries.ts";
 const PAGE = "src/app/(marketing)/stores/page.tsx";
-const RAIL = "src/components/marketing/product-rail.tsx";
 
 function migrationSource(): string {
   const dir = path.join(PROJECT, "supabase/migrations");
@@ -167,25 +168,58 @@ describe("seleção priorizada (listShowcaseSelectionByStore)", () => {
   });
 });
 
-describe("interface: rótulo simples, sem alegação de mais vendidos", () => {
+describe("interface: rótulos honestos por fonte (marketplace global)", () => {
   const page = read(PAGE);
-  const rail = read(RAIL);
-  const both = `${page}\n${rail}`;
 
-  it("vendas e destaque partilham 'Em destaque'; fallback é genérico", () => {
-    assert.ok(page.includes('selection?.source === "sales"'), "origem vendas");
+  // ── Contrato anterior removido junto com a página antiga ────────────
+  // A página /stores era um DIRETÓRIO com showcase POR LOJA: a seleção
+  // era curadoria interna (vendas → destaque → fallback) e por isso a
+  // interface era PROIBIDA de alegar "mais vendidos". A página virou
+  // MARKETPLACE: os carris são GLOBAIS e o de vendas nasce da RPC
+  // `marketplace_products_by_sales` (whitelist de venda, units > 0 —
+  // paridade com isValidSale testada acima). A proteção migra do
+  // PROIBIR frase para AMARRAR rótulo↔fonte: se o carril deixar de ser
+  // alimentado pelo dado real, o contrato quebra aqui.
+  it("cada carril aponta para a SUA fonte real (rótulo ↔ query)", () => {
+    // vendas reais → RPC global:
+    assert.ok(page.includes('title={t("marketplace.bestSellers")}'));
+    assert.ok(page.includes("items={bestSellers}"));
+    // destaque → flag do comerciante (rótulo "Em destaque" mantido):
+    assert.ok(page.includes('title={t("stores.featured")}'));
+    assert.ok(page.includes("items={featured}"));
+    // novidades → data de criação (ordem real de coluna):
+    assert.ok(page.includes('title={t("marketplace.newArrivals")}'));
+    assert.ok(page.includes("items={newest}"));
+    // e as queries do marketplace batem com cada rótulo:
+    const marketplace = read("src/lib/marketplace/queries.ts");
     assert.ok(
-      page.includes('selection?.source === "featured"'),
-      "origem destaque",
+      marketplace.includes('rpc("marketplace_products_by_sales"'),
+      "vendas = RPC de vendas (não curadoria)",
     );
-    assert.ok(page.includes('t("stores.featured")'), "rótulo em destaque");
-    assert.ok(page.includes('t("stores.products")'), "rótulo genérico");
+    assert.ok(
+      marketplace.includes('.eq("is_featured", true)'),
+      "destaque = is_featured real",
+    );
   });
 
-  it("nenhuma UI alega 'mais vendidos'/best-seller (origem é interna)", () => {
+  it("carril de vendas SEM 'ver todos' (a listagem não ordena por venda)", () => {
+    // /stores/products não tem ordenação por venda — um link dali
+    // mentiria sobre o destino. href={null} = sem link.
+    assert.match(
+      page,
+      /title=\{t\("marketplace\.bestSellers"\)\}[\s\S]{0,200}?href=\{null\}/,
+      "carril de vendas com href nulo",
+    );
+  });
+
+  it("rótulo genérico vive na LISTAGEM completa (sem alegação de ranking)", () => {
+    // O fallback "Produtos" (sem claim de ranking) migrou para
+    // /stores/products — QUALQUER produto aparece lá sem ordenação
+    // especial alegada:
+    const listing = read("src/app/(marketing)/stores/products/page.tsx");
     assert.ok(
-      !/mais vendidos|best[\s-]?sell/i.test(both),
-      "sem alegação de ranking na interface",
+      listing.includes('t("stores.products")'),
+      "rótulo genérico na listagem",
     );
   });
 });

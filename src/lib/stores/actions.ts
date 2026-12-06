@@ -197,6 +197,10 @@ function toStoreUpdatePayload(
     opening_hours: values.opening_hours.trim() || null,
     instagram_url: values.instagram_url.trim() || null,
     facebook_url: values.facebook_url.trim() || null,
+    // 3.º estado de publicação: só entra aqui (payload único de create e
+    // update) — nunca é lido de UI sem passar pelo servidor. O RLS não
+    // muda; o marketplace filtra este campo junto de `is_active`.
+    marketplace_enabled: values.marketplace_enabled === "true",
   };
 }
 
