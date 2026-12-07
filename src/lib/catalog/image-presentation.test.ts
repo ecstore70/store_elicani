@@ -197,6 +197,38 @@ describe("image-presentation — computeSmartFit", () => {
     assert.ok(Math.abs(fit.translateY) < 1); // vertical já centrado
   });
 
+  it("NUNCA desloca foto sem zoom (escala 1 → translação zero)", () => {
+    // Faixa de conteúdo de largura total, fora do centro (caso picsum:
+    // conteúdo full-width deslocado gerava Δ=-122 com z=1 → faixa vazia).
+    const fit = computeSmartFit({
+      ...square,
+      content: { x: 0, y: 700, width: 1000, height: 200 },
+      mode: "auto",
+    });
+    assert.equal(fit, null);
+  });
+
+  it("clamp de cobertura: borda do conteúdo não abre brecha na moldura", () => {
+    const fit = computeSmartFit({
+      ...square,
+      content: { x: 0, y: 300, width: 300, height: 400 }, // encostado à esquerda
+      mode: "auto",
+    });
+    assert.ok(fit);
+    assert.ok(fit.translateX > 0); // move na direção do centro…
+    // …mas limitado à cobertura: imagem escalada cobre [0,W] nos dois lados.
+    const left = fit.originX * (1 - fit.scale) + fit.translateX;
+    const right =
+      fit.originX +
+      fit.scale * (square.boxWidth - fit.originX) +
+      fit.translateX;
+    assert.ok(left <= 0.001, `borda esquerda descoberta: ${left}`);
+    assert.ok(
+      right >= square.boxWidth - 0.001,
+      `borda direita descoberta: ${right}`,
+    );
+  });
+
   it("cover corta o produto pela metade → só conta a parte visível", () => {
     const fit = computeSmartFit({
       naturalWidth: 1000,

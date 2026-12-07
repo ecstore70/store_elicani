@@ -182,8 +182,9 @@ export type SmartFit = {
  * Geometria: a moldura vê a fonte com escala `k` (contain = min,
  * cover = max, ambas centralizadas). O conteúdo VISÍVEL (bbox ∩ vista)
  * recebe o maior `scale` que ainda cabe inteiro (≤ `MAX_ZOOM`); o
- * `translate` leva o centro do conteúdo ao centro da moldura. Efeito
- * perceptível nenhum → `null` (DOM limpo).
+ * `translate` centraliza o conteúdo, CLAMPADO ao intervalo que mantém a
+ * imagem cobrindo a moldura (nunca faixa vazia; escala 1 ⇒ sem
+ * translação). Efeito perceptível nenhum → `null` (DOM limpo).
  */
 export function computeSmartFit(input: SmartFitInput): SmartFit | null {
   const { naturalWidth, naturalHeight, boxWidth, boxHeight, content, mode } =
@@ -224,12 +225,37 @@ export function computeSmartFit(input: SmartFitInput): SmartFit | null {
 
   const originX = (x + width / 2 - viewX) * k;
   const originY = (y + height / 2 - viewY) * k;
-  const translateX = boxWidth / 2 - originX;
-  const translateY = boxHeight / 2 - originY;
 
-  if (scale <= 1.02 && Math.abs(translateX) < 1 && Math.abs(translateY) < 1) {
+  /**
+   * Translate desejado = centralizar o conteúdo no centro da moldura,
+   * LIMITADO ao intervalo que mantém a imagem COBRINDO a moldura
+   * (`p' = o + s(p−o) + t` com p∈[0,W] cobrindo [0,W] exige
+   * `t ∈ [−(W−o)(s−1), o(s−1)]`). Garantias do clamp:
+   *   • escala 1 ⇒ intervalo {0} → NUNCA desloca foto sem zoom (antes
+   *     uma foto full-bleed com conteúdo fora do centro era puxada,
+   *     deixando faixa de superfície vazia);
+   *   • conteúdo encostado na borda ⇒ o máximo de centralização que não
+   *     abre brecha (produto rende mais que superfície vazia).
+   */
+  const clampTranslate = (origin: number, box: number) => {
+    const min = (box - origin) * (1 - scale);
+    const max = origin * (scale - 1);
+    return Math.min(Math.max(box / 2 - origin, min), max);
+  };
+  const translateX = clampTranslate(originX, boxWidth);
+  const translateY = clampTranslate(originY, boxHeight);
+
+  // Nenhum efeito perceptível (zoom ≤2% e translação <1px) → null (DOM
+  // limpo; no caso escala 1 o clamp já zera a translação e o zoom puro
+  // centrado continua renderizando — ele é o caso 45%).
+  if (
+    scale <= 1.02 &&
+    Math.abs(translateX) < 1 &&
+    Math.abs(translateY) < 1
+  ) {
     return null;
   }
+
   return { scale, translateX, translateY, originX, originY };
 }
 
