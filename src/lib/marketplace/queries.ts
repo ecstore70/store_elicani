@@ -37,7 +37,7 @@ import {
  * (muitos-para-um via FK `store_id`; RLS público = só ativas passam).
  */
 const MARKETPLACE_PRODUCT_SELECT =
-  "id, store_id, category_id, name, description, price, promo_price, slug, image_url, is_featured, created_at, store:stores(name, slug, country, currency)";
+  "id, store_id, category_id, name, description, price, promo_price, slug, image_url, image_presentation, is_featured, created_at, store:stores(name, slug, country, currency)";
 
 /** Fatiamento dos `.in` — a URL do PostgREST não cresce sem limite. */
 function chunkIds(ids: string[], size = 100): string[][] {

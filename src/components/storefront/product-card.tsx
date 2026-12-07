@@ -2,6 +2,8 @@
 
 import { Plus, ShoppingBag } from "lucide-react";
 import Link from "next/link";
+import { ProductImageFrame } from "@/components/product-image/product-image-frame";
+import { normalizeImagePresentation } from "@/lib/catalog/image-presentation";
 import type { Locale } from "@/lib/i18n/config";
 import { formatCurrency } from "@/lib/currency";
 import type { PublicProduct } from "@/lib/catalog/types";
@@ -22,9 +24,12 @@ import type { StorefrontStrings } from "@/lib/storefront/strings";
  * `readOnly` desliga as ações no preview; na vitrine real o botão adiciona
  * ao carrinho. Com `href` (definido pela vitrine com o slug da loja), a
  * imagem/nome/preço levam à PÁGINA DE PRODUTO; no preview (sem `href`)
- * nada navega. Imagens nunca são distorcidas (object-cover + proporção
- * controlada por `--sf-img-ratio`). Promoções mostram desconto em % sobre
- * a imagem; indisponíveis ficam marcados no card e no botão.
+ * nada navega. A imagem passa pelo sistema único `ProductImageFrame`
+ * (encaixe + zoom inteligente por modo `image_presentation`), respeitando
+ * a proporção do comerciante `--sf-img-ratio` — a identidade da loja
+ * (superfície `--sf-surface`, cantos do template) é preservada. Promoções
+ * mostram desconto em % sobre a imagem; indisponíveis ficam marcados no
+ * card e no botão.
  */
 
 type ProductViewProps = {
@@ -51,26 +56,23 @@ function ProductImage({
   product: PublicProduct;
   strings: StorefrontStrings;
 }) {
-  if (product.image_url) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={product.image_url}
-        alt={`${strings.productImageAlt}: ${product.name}`}
-        loading="lazy"
-        className="aspect-[var(--sf-img-ratio)] w-full object-cover"
-      />
-    );
-  }
-
   return (
-    <div
-      role="img"
-      aria-label={strings.noImageAlt}
-      className="flex aspect-[var(--sf-img-ratio)] w-full items-center justify-center bg-[var(--sf-surface)]"
-    >
-      <ShoppingBag aria-hidden="true" className="size-8 text-[var(--sf-muted)]" />
-    </div>
+    <ProductImageFrame
+      src={product.image_url}
+      alt={`${strings.productImageAlt}: ${product.name}`}
+      mode={normalizeImagePresentation(product.image_presentation)}
+      className="aspect-[var(--sf-img-ratio)] w-full"
+      surfaceClassName="bg-[var(--sf-surface)]"
+      fallback={
+        <span
+          role="img"
+          aria-label={strings.noImageAlt}
+          className="flex h-full w-full items-center justify-center"
+        >
+          <ShoppingBag aria-hidden="true" className="size-8 text-[var(--sf-muted)]" />
+        </span>
+      }
+    />
   );
 }
 

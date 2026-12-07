@@ -438,6 +438,21 @@ export const zhHans: Messages = {
   "products.gallery.videoTooLarge": "视频最大 100 MB。",
   "products.gallery.unsupportedType": "不支持的文件类型。",
   "products.gallery.videoBadge": "视频",
+
+  // ── 产品图片展示（统一卡片系统） ───────────────────────────────────────
+  "products.sectionPresentation": "图片展示方式",
+  "products.presentation.intro":
+    "产品图片在店铺、市场和搜索中的展示方式。原始照片永远不会被更改。",
+  "products.presentation.auto": "自动（推荐）",
+  "products.presentation.autoDescription":
+    "不裁剪地适配，并裁掉背景边距让产品填满区域。适用于大多数照片。",
+  "products.presentation.marketplace": "市场（全幅）",
+  "products.presentation.marketplaceDescription":
+    "填满整个框架并裁掉边距 — 商业店面效果。",
+  "products.presentation.promotional": "促销（完整设计）",
+  "products.presentation.promotionalDescription":
+    "不分析不缩放地展示完整设计 — 适合传单和文字较多的图片。",
+  "products.presentation.preview": "预览 — 客户看到的效果",
   "products.error.nameRequired": "请输入商品名称。",
   "products.error.nameTooLong": "名称最多 120 个字符。",
   "products.error.descriptionTooLong": "描述最多 1000 个字符。",

@@ -454,6 +454,21 @@ export const ptPT: Messages = {
   "products.gallery.videoTooLarge": "Os vídeos podem ter no máximo 100 MB.",
   "products.gallery.unsupportedType": "Tipo de ficheiro não suportado.",
   "products.gallery.videoBadge": "Vídeo",
+
+  // ── apresentação da imagem do produto (sistema único de cards) ─────────
+  "products.sectionPresentation": "Apresentação da imagem",
+  "products.presentation.intro":
+    "Como a imagem do produto aparece na sua loja, no marketplace e na pesquisa. A fotografia original nunca é alterada.",
+  "products.presentation.auto": "Automática (recomendada)",
+  "products.presentation.autoDescription":
+    "Encaixa sem cortar e apar a margem de fundo para o produto ocupar a área. Funciona bem na maioria das fotografias.",
+  "products.presentation.marketplace": "Marketplace (preenche tudo)",
+  "products.presentation.marketplaceDescription":
+    "Preenche a moldura inteira com aparar de margem — visual comercial de montra.",
+  "products.presentation.promotional": "Promocional (desenho integral)",
+  "products.presentation.promotionalDescription":
+    "Mostra o desenho inteiro, sem análise nem zoom — ideal para folhetos e imagens com texto.",
+  "products.presentation.preview": "Pré-visualização — como os clientes veem",
   "products.error.nameRequired": "Introduza o nome do produto.",
   "products.error.nameTooLong": "O nome pode ter no máximo 120 caracteres.",
   "products.error.descriptionTooLong": "A descrição pode ter no máximo 1000 caracteres.",

@@ -2,6 +2,7 @@ import "server-only";
 
 import { createPublicClient } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
+import { normalizeImagePresentation } from "./image-presentation";
 import type { MediaItemInput } from "./media";
 import type { PageBlockInput, PageBlockType } from "./page-blocks";
 import type {
@@ -18,7 +19,7 @@ import type {
  * de lojas ATIVAS; campos são selecionados explicitamente (nada de "*").
  */
 const PRODUCT_PUBLIC_FIELDS =
-  "id, category_id, name, description, price, promo_price, slug, image_url, is_available, is_featured, sort_order";
+  "id, category_id, name, description, price, promo_price, slug, image_url, image_presentation, is_available, is_featured, sort_order";
 
 const CATEGORY_PUBLIC_FIELDS = "id, name, slug, sort_order, is_active";
 
@@ -139,6 +140,11 @@ function parseSalesSelection(raw: unknown): Map<string, ShowcaseProduct[]> {
       const promoPrice = row.promo_price;
       const slug = row.slug;
       const imageUrl = row.image_url;
+      // Modo de apresentação é INTERFACE (nunca gate de renderização):
+      // payload legado/sem o campo → `auto`, linha continua renderizável.
+      const imagePresentation = normalizeImagePresentation(
+        row.image_presentation,
+      );
       const categoryId = row.category_id;
       const description = row.description;
       const isFeatured = row.is_featured;
@@ -172,6 +178,7 @@ function parseSalesSelection(raw: unknown): Map<string, ShowcaseProduct[]> {
           promo_price: promoPrice as number | null,
           slug: slug as string | null,
           image_url: imageUrl as string | null,
+          image_presentation: imagePresentation,
           category_id: categoryId as string | null,
           description: description as string | null,
           is_featured: isFeatured as boolean,

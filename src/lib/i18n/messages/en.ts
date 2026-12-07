@@ -456,6 +456,21 @@ export const en = {
   "products.gallery.videoTooLarge": "Videos can be at most 100 MB.",
   "products.gallery.unsupportedType": "Unsupported file type.",
   "products.gallery.videoBadge": "Video",
+
+  // ── apresentação da imagem do produto (sistema único de cards) ─────────
+  "products.sectionPresentation": "Image presentation",
+  "products.presentation.intro":
+    "How the product image is shown in your store, the marketplace and search. The original photo is never changed.",
+  "products.presentation.auto": "Automatic (recommended)",
+  "products.presentation.autoDescription":
+    "Fits without cropping and trims the background margin so the product fills the area. Works for most photos.",
+  "products.presentation.marketplace": "Marketplace (full-bleed)",
+  "products.presentation.marketplaceDescription":
+    "Fills the whole frame with margin trim — commercial storefront look.",
+  "products.presentation.promotional": "Promotional (full artwork)",
+  "products.presentation.promotionalDescription":
+    "Shows the whole artwork with no analysis or zoom — ideal for flyers and text-heavy images.",
+  "products.presentation.preview": "Preview — how customers see it",
   "products.error.nameRequired": "Enter the product name.",
   "products.error.nameTooLong": "The name can have at most 120 characters.",
   "products.error.descriptionTooLong": "The description can have at most 1000 characters.",

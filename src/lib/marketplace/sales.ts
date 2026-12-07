@@ -1,3 +1,4 @@
+import { normalizeImagePresentation } from "../catalog/image-presentation.ts";
 import type { MarketplaceProduct } from "./types.ts";
 
 /**
@@ -68,6 +69,9 @@ export function parseMarketplaceSales(raw: unknown): MarketplaceProduct[] {
       promo_price: promoPrice,
       slug: readNullableString(row.slug),
       image_url: readNullableString(row.image_url),
+      // Interface, não gate: payload sem o campo → `auto` (nunca descarta
+      // produto por causa de como a imagem seria EXIBIDA).
+      image_presentation: normalizeImagePresentation(row.image_presentation),
       is_featured: isFeatured,
       created_at: createdAt,
       store: null, // join pelo chamador (o RPC não embute a loja)

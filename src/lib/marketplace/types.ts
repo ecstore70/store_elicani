@@ -29,6 +29,7 @@ export type MarketplaceProduct = Pick<
   | "promo_price"
   | "slug"
   | "image_url"
+  | "image_presentation"
   | "is_featured"
   | "created_at"
 > & {

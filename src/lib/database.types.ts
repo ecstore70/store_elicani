@@ -317,6 +317,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          image_presentation: string
           image_url: string | null
           is_available: boolean
           is_featured: boolean
@@ -333,6 +334,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          image_presentation?: string
           image_url?: string | null
           is_available?: boolean
           is_featured?: boolean
@@ -349,6 +351,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          image_presentation?: string
           image_url?: string | null
           is_available?: boolean
           is_featured?: boolean

@@ -27,6 +27,7 @@ export type PublicProduct = Pick<
   | "promo_price"
   | "slug"
   | "image_url"
+  | "image_presentation"
   | "is_available"
   | "is_featured"
   | "sort_order"
@@ -66,6 +67,7 @@ export const PRODUCT_FORM_FIELDS = [
   "promo_price",
   "category_id",
   "image_url",
+  "image_presentation",
   "is_available",
   "is_featured",
 ] as const;
@@ -90,6 +92,7 @@ export function emptyProductFormValues(): ProductFormValues {
     promo_price: "",
     category_id: "",
     image_url: "",
+    image_presentation: "auto",
     is_available: "true",
     is_featured: "",
   };

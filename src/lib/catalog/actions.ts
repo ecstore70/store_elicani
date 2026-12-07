@@ -26,6 +26,7 @@ import {
   type PageBlockInput,
 } from "./page-blocks";
 import { validateProductValues } from "./validate";
+import { normalizeImagePresentation } from "./image-presentation";
 import { slugifyProductName, uniqueProductSlug } from "./product-slug";
 import { slugifyCategoryName, uniqueCategorySlug } from "./category-slug";
 import {
@@ -52,6 +53,10 @@ function readProductValues(formData: FormData): ProductFormValues {
     promo_price: read("promo_price"),
     category_id: read("category_id"),
     image_url: read("image_url"),
+    // Whitelist do servidor: fora da lista → `auto` (nunca erro de save).
+    image_presentation: normalizeImagePresentation(
+      formData.get("image_presentation"),
+    ),
     // Checkbox: ausente = false, presente = "true".
     is_available: formData.get("is_available") ? "true" : "",
     is_featured: formData.get("is_featured") ? "true" : "",
@@ -66,6 +71,8 @@ function toProductPayload(values: ProductFormValues) {
     promo_price: values.promo_price.trim() ? Number(values.promo_price) : null,
     category_id: values.category_id.trim() || null,
     image_url: values.image_url.trim() || null,
+    // Defesa em profundidade (a constraint CHECK do banco é a última linha).
+    image_presentation: normalizeImagePresentation(values.image_presentation),
     is_available: values.is_available === "true",
     is_featured: values.is_featured === "true",
   };

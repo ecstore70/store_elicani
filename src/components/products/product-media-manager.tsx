@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   ChevronUp,
@@ -46,10 +46,17 @@ export function ProductMediaManager({
   locale,
   storeId,
   initialItems,
+  onPrimaryImageChange,
 }: {
   locale: Locale;
   storeId: string;
   initialItems: MediaItemInput[];
+  /**
+   * Reporta a IMAGEM PRIMÁRIA atual (primeira da galeria) ao formulário —
+   * alimenta o preview ao vivo da apresentação sem desacoplar o estado
+   * da galeria (que continua vivendo aqui).
+   */
+  onPrimaryImageChange?: (url: string | null) => void;
 }) {
   const t = createTranslator(locale);
   const [items, setItems] = useState<MediaItemInput[]>(initialItems);
@@ -60,6 +67,19 @@ export function ProductMediaManager({
   const videoInput = useRef<HTMLInputElement>(null);
 
   const firstImageIndex = items.findIndex((item) => item.type === "image");
+  const primaryImage =
+    firstImageIndex >= 0 ? items[firstImageIndex].url : null;
+
+  // Callback estável (ref sincronizada em effect — regra dos hooks):
+  // o efeito de notificação depende só da PRIMÁRIA — nenhum loop de
+  // re-render quando o pai repassa um setter inline.
+  const onPrimaryChangeRef = useRef(onPrimaryImageChange);
+  useEffect(() => {
+    onPrimaryChangeRef.current = onPrimaryImageChange;
+  }, [onPrimaryImageChange]);
+  useEffect(() => {
+    onPrimaryChangeRef.current?.(primaryImage);
+  }, [primaryImage]);
 
   async function addFiles(
     event: React.ChangeEvent<HTMLInputElement>,

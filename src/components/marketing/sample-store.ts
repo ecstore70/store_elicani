@@ -60,6 +60,7 @@ export const SAMPLE_PRODUCTS: PublicProduct[] = [
     is_available: true,
     is_featured: true,
     sort_order: 0,
+    image_presentation: "auto",
   },
   {
     id: "p-dress",
@@ -75,6 +76,7 @@ export const SAMPLE_PRODUCTS: PublicProduct[] = [
     is_available: true,
     is_featured: false,
     sort_order: 1,
+    image_presentation: "auto",
   },
   {
     id: "p-tote",
@@ -90,6 +92,7 @@ export const SAMPLE_PRODUCTS: PublicProduct[] = [
     is_available: true,
     is_featured: false,
     sort_order: 2,
+    image_presentation: "auto",
   },
   {
     id: "p-sneakers",
@@ -103,6 +106,7 @@ export const SAMPLE_PRODUCTS: PublicProduct[] = [
     is_available: true,
     is_featured: false,
     sort_order: 3,
+    image_presentation: "auto",
   },
   {
     id: "p-cap",
@@ -118,6 +122,7 @@ export const SAMPLE_PRODUCTS: PublicProduct[] = [
     is_available: true,
     is_featured: false,
     sort_order: 4,
+    image_presentation: "auto",
   },
   {
     id: "p-wallet",
@@ -133,6 +138,7 @@ export const SAMPLE_PRODUCTS: PublicProduct[] = [
     is_available: true,
     is_featured: false,
     sort_order: 5,
+    image_presentation: "auto",
   },
 ];
 

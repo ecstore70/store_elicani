@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
+import { Loader2, ShoppingBag } from "lucide-react";
+import { ProductImageFrame } from "@/components/product-image/product-image-frame";
 import { FormAlert } from "@/components/shared/form-alert";
 import {
   FormSection,
@@ -17,6 +18,11 @@ import {
   createProductAction,
   updateProductAction,
 } from "@/lib/catalog/actions";
+import {
+  IMAGE_PRESENTATION_MODES,
+  normalizeImagePresentation,
+  type ImagePresentation,
+} from "@/lib/catalog/image-presentation";
 import type { MediaItemInput } from "@/lib/catalog/media";
 import type { PageBlockInput } from "@/lib/catalog/page-blocks";
 import {
@@ -24,8 +30,9 @@ import {
   type ProductFormState,
   type ProductFormValues,
 } from "@/lib/catalog/types";
+import { formatCurrency } from "@/lib/currency";
 import type { Locale } from "@/lib/i18n/config";
-import { createTranslator } from "@/lib/i18n/translate";
+import { createTranslator, type Translator } from "@/lib/i18n/translate";
 
 const INITIAL_STATE: ProductFormState = {
   error: null,
@@ -33,6 +40,26 @@ const INITIAL_STATE: ProductFormState = {
   fieldErrors: {},
   values: emptyProductFormValues(),
 };
+
+/** Chaves tipadas por modo (MessageKey é keyof — sem template dinâmico). */
+function presentationLabel(t: Translator, mode: ImagePresentation): string {
+  if (mode === "marketplace") return t("products.presentation.marketplace");
+  if (mode === "promotional") return t("products.presentation.promotional");
+  return t("products.presentation.auto");
+}
+
+function presentationDescription(
+  t: Translator,
+  mode: ImagePresentation,
+): string {
+  if (mode === "marketplace") {
+    return t("products.presentation.marketplaceDescription");
+  }
+  if (mode === "promotional") {
+    return t("products.presentation.promotionalDescription");
+  }
+  return t("products.presentation.autoDescription");
+}
 
 /**
  * Formulário de produto (criação e edição — o mesmo componente).
@@ -43,6 +70,7 @@ export function ProductForm({
   locale,
   productId,
   storeId,
+  currency,
   initialValues,
   initialMedia,
   initialBlocks,
@@ -52,6 +80,8 @@ export function ProductForm({
   /** Presente = edição; ausente = criação. */
   productId?: string;
   storeId: string;
+  /** Moeda DA LOJA — só formatar o preço no preview ao vivo. */
+  currency: string;
   initialValues?: Partial<ProductFormValues>;
   initialMedia?: MediaItemInput[];
   initialBlocks?: PageBlockInput[];
@@ -67,6 +97,21 @@ export function ProductForm({
     ...emptyProductFormValues(),
     ...initialValues,
   }));
+
+  // Imagem primária (galeria) para o preview ao vivo — o estado da
+  // galeria continua no ProductMediaManager, que reporta a primária.
+  const [primaryImage, setPrimaryImage] = useState<string | null>(
+    initialMedia?.find((item) => item.type === "image")?.url ??
+      initialValues?.image_url ??
+      null,
+  );
+
+  const presentation = normalizeImagePresentation(values.image_presentation);
+  const previewPrice = Number(values.price);
+  const hasPreviewPrice =
+    values.price.trim() !== "" &&
+    Number.isFinite(previewPrice) &&
+    previewPrice >= 0;
 
   function update<K extends keyof ProductFormValues>(
     key: K,
@@ -179,7 +224,86 @@ export function ProductForm({
           locale={locale}
           storeId={storeId}
           initialItems={initialMedia ?? []}
+          onPrimaryImageChange={setPrimaryImage}
         />
+      </FormSection>
+
+      {/* Apresentação: 3 modos de alto nível + preview com o MESMO
+          componente real do card — nenhum controle técnico x/y/scale. */}
+      <FormSection
+        title={t("products.sectionPresentation")}
+        description={t("products.presentation.intro")}
+      >
+        <div
+          className="space-y-2 sm:col-span-2"
+          role="radiogroup"
+          aria-label={t("products.sectionPresentation")}
+        >
+          {IMAGE_PRESENTATION_MODES.map((mode) => (
+            <label
+              key={mode}
+              className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 transition ${
+                presentation === mode
+                  ? "border-brand-primary bg-brand-background"
+                  : "border-border hover:border-brand-primary/40"
+              }`}
+            >
+              <input
+                type="radio"
+                name="image_presentation"
+                value={mode}
+                checked={presentation === mode}
+                onChange={() => update("image_presentation", mode)}
+                className="mt-0.5 size-4 shrink-0 accent-primary"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">
+                  {presentationLabel(t, mode)}
+                </span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  {presentationDescription(t, mode)}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+
+        <div className="space-y-2 border-t border-border/60 pt-4 sm:col-span-2">
+          <p className="text-xs font-medium text-muted-foreground">
+            {t("products.presentation.preview")}
+          </p>
+          <div className="w-44">
+            <div className="overflow-hidden rounded-xl bg-card shadow-[0_1px_2px_rgba(15,23,42,0.05)] ring-1 ring-black/[0.06]">
+              <ProductImageFrame
+                src={primaryImage}
+                alt={`${t("storefront.productImageAlt")}: ${values.name}`}
+                mode={presentation}
+                fallback={
+                  <span
+                    role="img"
+                    aria-label={t("storefront.noImageAlt")}
+                    className="flex h-full w-full items-center justify-center"
+                  >
+                    <ShoppingBag
+                      aria-hidden="true"
+                      className="size-7 text-brand-muted"
+                    />
+                  </span>
+                }
+              />
+              <div className="flex flex-col gap-1 px-2 pb-2.5 pt-2">
+                <p className="line-clamp-2 text-[0.8125rem] font-medium leading-snug">
+                  {values.name || t("products.namePlaceholder")}
+                </p>
+                <p className="text-sm font-bold">
+                  {hasPreviewPrice
+                    ? formatCurrency(previewPrice, currency, locale)
+                    : "—"}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       </FormSection>
 
       <FormSection title={t("products.sectionPageContent")}>

@@ -1,4 +1,6 @@
 import { ShoppingBag, Store as StoreIcon } from "lucide-react";
+import { ProductImageFrame } from "@/components/product-image/product-image-frame";
+import { normalizeImagePresentation } from "@/lib/catalog/image-presentation";
 import { productSlugOrId } from "@/lib/catalog/product-slug";
 import { formatCurrency } from "@/lib/currency";
 import type { Locale } from "@/lib/i18n/config";
@@ -17,11 +19,13 @@ import { discountPercent } from "@/lib/storefront/product-options";
  * de loja é um link IRMÃO (nunca aninhado dentro de outro `<a>` — HTML
  * válido) para `storePublicUrl`.
  *
- * Visual denso, mobile-first (referência: apps comerciais): imagem
- * `aspect-[4/3] object-contain` (NUNCA corta a foto), badge de desconto
- * só quando o desconto é REAL (promo < preço), preço em MOEDA DA LOJA,
- * "vendido(s)" só com `units` vindo do RPC (dado real). Sem foto existe
- * fallback honesto (ícone + alt i18n), nunca imagem inventada.
+ * Apresentação: `ProductImageFrame` (sistema único — moldura quadrada,
+ * superfície near-white, encaixe + zoom inteligente do
+ * `SmartFitImage`), badge de desconto só quando o desconto é REAL
+ * (promo < preço), preço em MOEDA DA LOJA, "vendido(s)" só com `units`
+ * vindo do RPC (dado real). Sem foto existe fallback honesto (ícone +
+ * alt i18n), nunca imagem inventada. Texto num único bloco (padding
+ * único, linha de loja enxuta) — a imagem é o herói do card.
  *
  * `ProductCardContent` é o "miolo" (a caixa do card); `ProductCard` o
  * envolve em `<li>` para as grades. O carril da home usa o miolo dentro
@@ -61,33 +65,29 @@ export function ProductCardContent({
         href={href}
         className="group flex flex-1 flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
       >
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-white">
-          {product.image_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={product.image_url}
-              alt={`${t("storefront.productImageAlt")}: ${product.name}`}
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-contain p-2 transition-transform duration-200 group-hover:scale-[1.03]"
-            />
-          ) : (
+        <ProductImageFrame
+          src={product.image_url}
+          alt={`${t("storefront.productImageAlt")}: ${product.name}`}
+          mode={normalizeImagePresentation(product.image_presentation)}
+          zoomOnHover
+          fallback={
             <span
               role="img"
               aria-label={t("storefront.noImageAlt")}
-              className="flex h-full w-full items-center justify-center bg-brand-background"
+              className="flex h-full w-full items-center justify-center"
             >
               <ShoppingBag aria-hidden="true" className="size-7 text-brand-muted" />
             </span>
-          )}
+          }
+        >
           {discount > 0 ? (
             <span className="absolute start-1.5 top-1.5 rounded-md bg-amber-400 px-1.5 py-0.5 text-[0.65rem] font-bold leading-none text-brand-dark shadow-sm">
               {`-${discount}%`}
             </span>
           ) : null}
-        </div>
+        </ProductImageFrame>
 
-        <div className="flex flex-1 flex-col gap-1 p-2.5 sm:p-3">
+        <div className="flex flex-1 flex-col gap-1 px-2 pt-2 pb-1 sm:px-2.5 sm:pt-2.5">
           <p className="line-clamp-2 text-[0.8125rem] font-medium leading-snug text-foreground sm:text-sm">
             {product.name}
           </p>
@@ -115,7 +115,7 @@ export function ProductCardContent({
         </div>
       </a>
 
-      <div className="px-2.5 pb-2.5 sm:px-3 sm:pb-3">
+      <div className="px-2 pb-2 sm:px-2.5 sm:pb-2.5">
         <a
           href={storePublicUrl(store.slug)}
           className="inline-flex max-w-full items-center gap-1 text-[0.6875rem] text-muted-foreground transition hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"

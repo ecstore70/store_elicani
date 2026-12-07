@@ -1,4 +1,6 @@
 import { ShoppingBag, Star } from "lucide-react";
+import { ProductImageFrame } from "@/components/product-image/product-image-frame";
+import { normalizeImagePresentation } from "@/lib/catalog/image-presentation";
 import { productSlugOrId } from "@/lib/catalog/product-slug";
 import type { ShowcaseProduct } from "@/lib/catalog/queries";
 import { formatCurrency } from "@/lib/currency";
@@ -13,10 +15,11 @@ import { discountPercent } from "@/lib/storefront/product-options";
  * produto (`productCanonicalUrl` — a mesma fórmula do sitemap/canônica), ou
  * seja, um link rastreável de verdade, não um clique de cliente.
  *
- * Visual: o produto é o herói do card — proporção FIXA (`aspect-[4/3]`) com
- * `object-contain` para nunca cortar a foto (o encaixe restante vira
- * respiro branco, não borda cortada). Promoção mostra o desconto em %  sobre a imagem e o preço antigo riscado; sem foto existe um fallback
- * honesto (ícone + alt i18n), nunca uma imagem inventada.
+ * Apresentação: `ProductImageFrame` (sistema único — moldura quadrada,
+ * superfície near-white, encaixe + zoom inteligente) com o produto como
+ * herói do card. Promoção mostra o desconto em % sobre a imagem e o preço
+ * antigo riscado; sem foto existe um fallback honesto (ícone + alt i18n),
+ * nunca uma imagem inventada.
  *
  * No mobile o carril é a ÚNICA coisa com scroll horizontal da página
  * (`overflow-x-auto`, largura de card proporcional ~44%); o corpo da página
@@ -74,34 +77,30 @@ export function ProductRail({
                 href={href}
                 className="group block overflow-hidden rounded-xl bg-background shadow-sm ring-1 ring-black/5 transition duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >
-                <div className="relative aspect-[4/3] overflow-hidden bg-white">
-                  {product.image_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={product.image_url}
-                      alt={`${t("storefront.productImageAlt")}: ${product.name}`}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-contain p-2.5 transition-transform duration-300 group-hover:scale-[1.04]"
-                    />
-                  ) : (
+                <ProductImageFrame
+                  src={product.image_url}
+                  alt={`${t("storefront.productImageAlt")}: ${product.name}`}
+                  mode={normalizeImagePresentation(product.image_presentation)}
+                  zoomOnHover
+                  fallback={
                     <span
                       role="img"
                       aria-label={t("storefront.noImageAlt")}
-                      className="flex h-full w-full items-center justify-center bg-brand-background"
+                      className="flex h-full w-full items-center justify-center"
                     >
                       <ShoppingBag
                         aria-hidden="true"
                         className="size-7 text-brand-muted"
                       />
                     </span>
-                  )}
+                  }
+                >
                   {discount > 0 ? (
                     <span className="absolute start-2 top-2 rounded-full bg-amber-400 px-2 py-0.5 text-[0.7rem] font-bold leading-none text-brand-dark shadow-sm">
                       {`-${discount}%`}
                     </span>
                   ) : null}
-                </div>
+                </ProductImageFrame>
 
                 <div className="p-3">
                   <h4 className="line-clamp-2 text-sm font-medium leading-snug">

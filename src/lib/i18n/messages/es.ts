@@ -452,6 +452,21 @@ export const es: Messages = {
   "products.gallery.videoTooLarge": "Los vídeos pueden tener como máximo 100 MB.",
   "products.gallery.unsupportedType": "Tipo de archivo no admitido.",
   "products.gallery.videoBadge": "Vídeo",
+
+  // ── presentación de la imagen del producto (sistema único de cards) ────
+  "products.sectionPresentation": "Presentación de la imagen",
+  "products.presentation.intro":
+    "Cómo se muestra la imagen del producto en tu tienda, el marketplace y la búsqueda. La foto original nunca se cambia.",
+  "products.presentation.auto": "Automática (recomendada)",
+  "products.presentation.autoDescription":
+    "Encaja sin recortar y ajusta el margen de fondo para que el producto ocupe el área. Funciona en la mayoría de las fotos.",
+  "products.presentation.marketplace": "Marketplace (a sangre)",
+  "products.presentation.marketplaceDescription":
+    "Llena todo el marco ajustando el margen — aspecto comercial de escaparate.",
+  "products.presentation.promotional": "Promocional (arte completo)",
+  "products.presentation.promotionalDescription":
+    "Muestra el arte completo sin análisis ni zoom — ideal para folletos e imágenes con texto.",
+  "products.presentation.preview": "Vista previa — así lo ven los clientes",
   "products.error.nameRequired": "Introduce el nombre del producto.",
   "products.error.nameTooLong": "El nombre puede tener como máximo 120 caracteres.",
   "products.error.descriptionTooLong": "La descripción puede tener como máximo 1000 caracteres.",

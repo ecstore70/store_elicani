@@ -51,6 +51,7 @@ export default async function EditProductPage({ params }: Props) {
         locale={locale}
         productId={product.id}
         storeId={store.id}
+        currency={store.currency}
         initialMedia={media}
         initialBlocks={pageBlocks}
         categories={categories}
@@ -60,6 +61,7 @@ export default async function EditProductPage({ params }: Props) {
           price: String(product.price),
           promo_price: product.promo_price !== null ? String(product.promo_price) : "",
           category_id: product.category_id ?? "",
+          image_presentation: product.image_presentation,
           is_available: product.is_available ? "true" : "",
           is_featured: product.is_featured ? "true" : "",
         }}

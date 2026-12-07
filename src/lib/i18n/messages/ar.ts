@@ -453,6 +453,21 @@ export const ar: Messages = {
   "products.gallery.videoTooLarge": "يمكن أن تكون الفيديوهات بحد أقصى 100 ميغابايت.",
   "products.gallery.unsupportedType": "نوع ملف غير مدعوم.",
   "products.gallery.videoBadge": "فيديو",
+
+  // ── عرض صورة المنتج (نظام بطاقات موحّد) ───────────────────────────────
+  "products.sectionPresentation": "عرض صورة المنتج",
+  "products.presentation.intro":
+    "كيف تظهر صورة المنتج في متجرك وفي السوق وفي البحث. لا تُغيَّر الصورة الأصلية أبدًا.",
+  "products.presentation.auto": "تلقائي (موصى به)",
+  "products.presentation.autoDescription":
+    "يطبق بدون قص ويقص الهامش الخلفي ليملأ المنتج المساحة. يعمل مع معظم الصور.",
+  "products.presentation.marketplace": "السوق (ملء الإطار)",
+  "products.presentation.marketplaceDescription":
+    "يملأ الإطار بالكامل مع قص الهامش — مظهر تجاري للمتجر.",
+  "products.presentation.promotional": "إعلاني (التصميم كاملًا)",
+  "products.presentation.promotionalDescription":
+    "يعرض التصميم كاملًا بدون تحليل أو تكبير — مثالي للنشرات والصور التي فيها نص.",
+  "products.presentation.preview": "معاينة — كما يرى العملاء",
   "products.error.nameRequired": "أدخل اسم المنتج.",
   "products.error.nameTooLong": "لا يمكن أن يتجاوز الاسم ١٢٠ حرفًا.",
   "products.error.descriptionTooLong": "لا يمكن أن يتجاوز الوصف ١٠٠٠ حرف.",

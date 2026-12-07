@@ -450,6 +450,21 @@ export const ja: Messages = {
   "products.gallery.videoTooLarge": "動画は最大 100 MB です。",
   "products.gallery.unsupportedType": "対応していないファイル形式です。",
   "products.gallery.videoBadge": "動画",
+
+  // ── 商品画像の表示（カード共通システム） ───────────────────────────────
+  "products.sectionPresentation": "画像の表示方法",
+  "products.presentation.intro":
+    "商品画像がショップ、マーケットプレイス、検索にどう表示されるかを設定します。元の写真は決して変更されません。",
+  "products.presentation.auto": "自動（推奨）",
+  "products.presentation.autoDescription":
+    "切り抜かずにフィットし、背景の余白をカットして商品がエリアを埋めます。ほとんどの写真でうまく働きます。",
+  "products.presentation.marketplace": "マーケットプレイス（全面表示）",
+  "products.presentation.marketplaceDescription":
+    "余白をカットして枠を完全に埋めます — コマーシャルな店舗の見た目。",
+  "products.presentation.promotional": "プロモーション（アート全体）",
+  "products.presentation.promotionalDescription":
+    "分析もズームもせずアート全体を表示します — フライヤーやテキストの多い画像に最適。",
+  "products.presentation.preview": "プレビュー — お客様から見える表示",
   "products.error.nameRequired": "商品名を入力してください。",
   "products.error.nameTooLong": "名前は最大 120 文字です。",
   "products.error.descriptionTooLong": "説明は最大 1000 文字です。",
