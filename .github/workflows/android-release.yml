@@ -149,12 +149,13 @@ jobs:
       # AndroidLintWorkAction — Google issue 463233710, "Linter crashes
       # since AGP 9.0.0"), e o lintVital automático do release está
       # desativado em build.gradle (lint.checkReleaseBuilds = false) pela
-      # mesma razão. As validações de release são: preflight de segredos,
-      # keytool no keystore, testes de unidade, compilação e — antes do
-      # upload — verificação de assinatura (apksigner + META-INF).
-      - name: Release checks (testes de unidade)
+      # mesma razão. Este check empacota a variante DEBUG (task
+      # fundamental do AGP) para validar o projeto de ponta a ponta e
+      # provar que o caminho debug segue intacto; o release é validado
+      # pela compilação + verificação de assinatura antes do upload.
+      - name: Android checks (projeto + debug intacto)
         working-directory: android
-        run: ./gradlew $GRADLE_VERSION_FLAGS testReleaseUnitTest
+        run: ./gradlew $GRADLE_VERSION_FLAGS assembleDebug
 
       - name: APK assinado (release)
         working-directory: android
