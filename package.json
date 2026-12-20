@@ -13,7 +13,8 @@
     "verify:render": "node scripts/verify-render.mjs",
     "verify:dashboard": "node scripts/verify-dashboard.mjs",
     "verify:landing": "node scripts/verify-landing.mjs",
-    "db:push": "node scripts/db-push.mjs"
+    "db:push": "node scripts/db-push.mjs",
+    "brand": "node scripts/generate-brand.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^9.2.0",

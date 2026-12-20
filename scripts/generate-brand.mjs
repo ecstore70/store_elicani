@@ -8,12 +8,22 @@
  *    shaped into the language-independent "Elicani" wordmark and outlined
  *    to pure SVG paths (no font dependency at runtime).
  *
- * Outputs:
+ * Outputs (fonte única de verdade da identidade Elicani):
  *  - public/brand/*.svg      primary / dark / monochrome logo + mark variants
  *  - public/brand/*.png      PWA app icons, apple touch icon, OG image
- *  - public/brand/elicani-favicon.ico  (16/32/48)
- *  - src/app/icon.svg, src/app/apple-icon.png   (Next.js app icons)
+ *  - public/brand/elicani-favicon.ico + public/favicon.ico (bytes idênticos)
+ *  - android/app/src/main/res/  launcher (legacy + adaptivo + monochrome)
+ *                             e splash do app nativo, por densidade
  *  - src/lib/brand/logo-paths.ts                (inline SVG data for <Logo/>)
+ *
+ * NUNCA escreve file-conventions em src/app/ (favicon.ico, icon.svg,
+ * apple-icon.png): o Next as anteponha no <head> às declarações do
+ * segmento filho e o favicon configurado pelo comerciante perderia sempre
+ * para o da plataforma (ver src/lib/stores/metadata.ts e
+ * src/lib/brand/brand-assets.test.ts — o teste bloqueia esses ficheiros).
+ *
+ * Regenerar após mudança de marca:
+ *   npm run brand && npx cap sync android
  *
  * Run: node scripts/generate-brand.mjs
  */
@@ -25,7 +35,6 @@ import sharp from "sharp";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_BRAND = path.join(ROOT, "public", "brand");
-const OUT_APP = path.join(ROOT, "src", "app");
 const OUT_LIB = path.join(ROOT, "src", "lib", "brand");
 fs.mkdirSync(OUT_BRAND, { recursive: true });
 
@@ -298,8 +307,7 @@ const files = {
 for (const [name, content] of Object.entries(files)) {
   fs.writeFileSync(path.join(OUT_BRAND, name), content);
 }
-fs.writeFileSync(path.join(OUT_APP, "icon.svg"), files["elicani-favicon.svg"]);
-console.log(`svg: ${Object.keys(files).length + 1} ficheiros`);
+console.log(`svg: ${Object.keys(files).length} ficheiros`);
 
 /* ------------------------------------------------------------------ */
 /* 4. Raster assets (PNG/ICO/OG)                                        */
@@ -332,7 +340,6 @@ async function tileIcon(size, out) {
 await tileIcon(192, path.join(OUT_BRAND, "elicani-icon-192.png"));
 await tileIcon(512, path.join(OUT_BRAND, "elicani-icon-512.png"));
 await tileIcon(180, path.join(OUT_BRAND, "elicani-apple-icon.png"));
-await tileIcon(180, path.join(OUT_APP, "apple-icon.png"));
 
 // favicon.ico: 16/32/48 — white tile + blue mark (per the reference favicon)
 async function icoEntry(size) {
@@ -369,15 +376,15 @@ async function icoEntry(size) {
     offset += e.buf.length;
     dir.push(d);
   }
-  fs.writeFileSync(
-    path.join(OUT_BRAND, "elicani-favicon.ico"),
-    Buffer.concat([header, ...dir, ...entries.map((e) => e.buf)])
-  );
-  // Also place it as the app favicon (replaces the default Next.js favicon.ico).
-  fs.writeFileSync(
-    path.join(OUT_APP, "favicon.ico"),
-    Buffer.concat([header, ...dir, ...entries.map((e) => e.buf)])
-  );
+  const icoBytes = Buffer.concat([
+    header,
+    ...dir,
+    ...entries.map((e) => e.buf),
+  ]);
+  fs.writeFileSync(path.join(OUT_BRAND, "elicani-favicon.ico"), icoBytes);
+  // `/favicon.ico` legado (crawlers/clients pedem direto) — MESMOS bytes
+  // do da marca, fora de src/app/ para não virar file-convention.
+  fs.writeFileSync(path.join(ROOT, "public", "favicon.ico"), icoBytes);
 }
 
 // Open Graph image: 1200×630, clean composition, no tagline
@@ -398,7 +405,84 @@ async function icoEntry(size) {
 console.log("png: icons + favicon.ico + og");
 
 /* ------------------------------------------------------------------ */
-/* 5. Inline path data for the React <Logo/> component                 */
+/* 5. Android (Capacitor res/) — launcher adaptivo + splash            */
+/* ------------------------------------------------------------------ */
+const OUT_RES = path.join(ROOT, "android", "app", "src", "main", "res");
+
+if (fs.existsSync(OUT_RES)) {
+  // Densidades clássicas: legacy (API<26) recebe o tile completo (fundo
+  // azul + marca branca, igual a elicani-icon-*.png); o adaptivo
+  // (API 26+) recebe só a marca em transparente sobre a cor do fundo.
+  const densities = [
+    ["mdpi", 48, 108],
+    ["hdpi", 72, 162],
+    ["xhdpi", 96, 216],
+    ["xxhdpi", 144, 324],
+    ["xxxhdpi", 192, 432],
+  ];
+  // Zona segura do ícone adaptivo: o launcher mascara com círculo, gota,
+  // squircle etc. — a DIAGONAL do bbox da marca fica ≤ 66dp do canvas de
+  // 108dp (com3% de margem), então nenhuma forma recorta o símbolo.
+  const AR = Math.hypot(markW, markH) / Math.max(markW, markH);
+  const safeBox = (size) => Math.round((size * (66 / 108) * 0.97) / AR);
+
+  for (const [density, legacySize, fgSize] of densities) {
+    const dir = path.join(OUT_RES, `mipmap-${density}`);
+    // Tile legacy — caminho pre-API26 (mipmap/ic_launcher[_round].png).
+    await tileIcon(legacySize, path.join(dir, "ic_launcher.png"));
+    await tileIcon(legacySize, path.join(dir, "ic_launcher_round.png"));
+    // Camada de primeiro plano do adaptivo — marca branca centrada e
+    // contida na zona segura (mipmap-anydpi-v26 referencia este PNG).
+    const box = safeBox(fgSize);
+    const markFg = await sharp(markSvgBuf(C.white, box)).png().toBuffer();
+    await sharp({
+      create: {
+        width: fgSize,
+        height: fgSize,
+        channels: 4,
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      },
+    })
+      .composite([
+        { input: markFg, left: Math.round((fgSize - box) / 2), top: Math.round((fgSize - box) / 2) },
+      ])
+      .png()
+      .toFile(path.join(dir, "ic_launcher_foreground.png"));
+  }
+
+  // Splash estático (sem animação): par oficial "tile de favicon" —
+  // fundo branco + marca azul centrada. As dimensões de cada ficheiro
+  // são preservadas (lidas com sharp) para não quebrar o windowBackground
+  // do tema AppTheme.NoActionBarLaunch.
+  for (const entry of fs.readdirSync(OUT_RES, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !entry.name.startsWith("drawable")) continue;
+    const file = path.join(OUT_RES, entry.name, "splash.png");
+    if (!fs.existsSync(file)) continue;
+    const { width, height } = await sharp(file).metadata();
+    const box = Math.round(Math.min(width, height) * 0.26);
+    const mark = await sharp(markSvgBuf(C.primary, box)).png().toBuffer();
+    await sharp({
+      create: { width, height, channels: 4, background: { r: 0xff, g: 0xff, b: 0xff, alpha: 1 } },
+    })
+      .composite([
+        { input: mark, left: Math.round((width - box) / 2), top: Math.round((height - box) / 2) },
+      ])
+      .png()
+      .toFile(file);
+  }
+
+  // Cor da camada de fundo do adaptivo = azul oficial (mesmo do tile).
+  fs.writeFileSync(
+    path.join(OUT_RES, "values", "ic_launcher_background.xml"),
+    `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">${C.primary}</color>\n</resources>\n`,
+  );
+  console.log(`android: launcher x${densities.length} densidades + splash + fundo ${C.primary}`);
+} else {
+  console.log("android/ auscente — rode `npx cap add android` antes do brand");
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. Inline path data for the React <Logo/> component                 */
 /* ------------------------------------------------------------------ */
 const ts = `// AUTO-GENERATED by scripts/generate-brand.mjs — do not edit by hand.
 // Official Elicani brand geometry: cart-"e" mark (traced from the reference

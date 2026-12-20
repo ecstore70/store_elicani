@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 // node --test puro, sem o resolver de aliases do bundler.
 import { productSlugOrId } from "../catalog/product-slug.ts";
 import { categorySlugOrId } from "../catalog/category-slug.ts";
+import { BRAND_ASSET_VERSION } from "../brand/version.ts";
 import type { PublicStore } from "./types";
 import { storePublicUrl } from "./resolve.ts";
 
@@ -62,13 +63,23 @@ export const PLATFORM_DESCRIPTION =
  * declaração automática no <head>.
  */
 export const PLATFORM_ICONS: NonNullable<Metadata["icons"]> = {
+  // `?v=` = BRAND_ASSET_VERSION: muda a marca, muda o URL e nenhum
+  // browser/crawler serve bytes antigos do cache (ver lib/brand/version.ts).
   icon: [
-    { url: "/favicon.ico", type: "image/x-icon", sizes: "any" },
-    { url: "/brand/elicani-favicon.svg", type: "image/svg+xml", sizes: "any" },
+    {
+      url: `/favicon.ico?v=${BRAND_ASSET_VERSION}`,
+      type: "image/x-icon",
+      sizes: "any",
+    },
+    {
+      url: `/brand/elicani-favicon.svg?v=${BRAND_ASSET_VERSION}`,
+      type: "image/svg+xml",
+      sizes: "any",
+    },
   ],
   apple: [
     {
-      url: "/brand/elicani-apple-icon.png",
+      url: `/brand/elicani-apple-icon.png?v=${BRAND_ASSET_VERSION}`,
       type: "image/png",
       sizes: "180x180",
     },
