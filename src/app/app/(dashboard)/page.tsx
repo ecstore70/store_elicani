@@ -56,7 +56,6 @@ function DetailRow({
         {href ? (
           <a
             href={href}
-            target="_blank"
             rel="noreferrer"
             className="inline-flex max-w-full items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
           >

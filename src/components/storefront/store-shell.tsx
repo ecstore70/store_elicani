@@ -373,9 +373,10 @@ export async function StoreShell({
                 <span className="font-mono text-xs text-[var(--sf-muted)]">
                   {store.currency}
                 </span>
+                {/* Link INTERNO (família elicani): sem target — abre
+                    dentro do app/PWA, nunca em aba/browser externo. */}
                 <Link
                   href="https://elicani.site"
-                  target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sf-border)] bg-[var(--sf-surface)] px-2.5 py-0.5 opacity-80 transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-primary)]"
                 >

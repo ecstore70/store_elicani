@@ -20,6 +20,16 @@ const config: CapacitorConfig = {
   webDir: "public",
   server: {
     url: "https://elicani.site/stores",
+    /**
+     * Política de navegação interna (Bridge.isAllowedOrigin + HostMask):
+     * SOMENTE estes hosts carregam dentro do WebView — `*.elicani.site`
+     * cobre subdomínios de loja e `app.elicani.site` (auth/painel), que
+     * servem este mesmo app; `elicani.site` explícito porque o HostMask
+     * "*.x" não casa o apex. Qualquer outro destino (wa.me, redes sociais,
+     * sites externos) vira intent do sistema (ACTION_VIEW) e abre FORA do
+     * app — nenhum Chrome interno, nenhum host arbitrário liberado.
+     */
+    allowNavigation: ["elicani.site", "*.elicani.site"],
   },
 };
 

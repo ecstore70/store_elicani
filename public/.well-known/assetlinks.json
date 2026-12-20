@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "site.elicani.app",
+      "sha256_cert_fingerprints": [
+        "B2:F0:E5:23:64:84:10:CF:24:60:B2:33:80:E6:9D:53:8E:37:7A:AF:8B:CC:F0:E7:A4:3D:10:F3:90:DE:57:2D"
+      ]
+    }
+  }
+]

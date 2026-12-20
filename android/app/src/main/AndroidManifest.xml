@@ -22,6 +22,27 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Deep links (App Links): URL de fora abre DENTRO do app
+                 (singleTask → onNewIntent → evento appUrlOpen; em frío,
+                 App.getLaunchUrl). assetlinks.json vive em
+                 public/.well-known/ e é servido por todos os hosts do
+                 mesmo deploy. Filtros separados: falha de verificação do
+                 curinga "*.elicani.site" não invalida apex/app. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="elicani.site" />
+                <data android:scheme="https" android:host="app.elicani.site" />
+            </intent-filter>
+
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="*.elicani.site" />
+            </intent-filter>
+
         </activity>
 
         <provider

@@ -89,9 +89,10 @@ export function CatalogIdentity({
 
         <p className="text-sm text-muted-foreground">
           {t("dashboard.publicUrl")}:{" "}
+          {/* URL pública da loja = família elicani → navegação interna
+              (sem target=_blank) para o app/PWA permanecer no contexto. */}
           <Link
             href={publicUrl}
-            target="_blank"
             rel="noreferrer"
             className="font-mono text-xs underline-offset-4 hover:underline"
           >

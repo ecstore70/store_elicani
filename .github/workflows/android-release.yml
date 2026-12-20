@@ -83,6 +83,16 @@ jobs:
       - name: Capacitor sync
         run: npx cap sync android
 
+      - name: Política de navegação (allowlist no config gerado)
+        run: |
+          set -euo pipefail
+          CFG=android/app/src/main/assets/capacitor.config.json
+          test -f "$CFG"
+          grep -q '"allowNavigation"' "$CFG"
+          grep -q '"elicani.site"' "$CFG"
+          grep -q '"\*\.elicani.site"' "$CFG"
+          echo "allowlist interna presente em $CFG"
+
       - name: Java (Temurin) + cache Gradle
         uses: actions/setup-java@v5
         with:
