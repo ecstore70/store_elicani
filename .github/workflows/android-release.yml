@@ -203,14 +203,14 @@ jobs:
           echo "OK: APK e AAB assinados com o keystore de produção."
 
       - name: Upload AAB (artefato principal — Google Play)
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: elicani-release-aab
           path: android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
 
       - name: Upload APK (teste em dispositivo)
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: elicani-release-apk
           path: android/app/build/outputs/apk/release/*.apk
