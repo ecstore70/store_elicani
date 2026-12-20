@@ -104,6 +104,16 @@ version_name=1.0.1  →  ./gradlew -PversionName=1.0.1 …
 - **Debug intocado:** continua com o keystore padrão do Android. Release
   local (sem `ANDROID_KEYSTORE_FILE`) também fica como antes.
 
+**Nota — linter do AGP 9:** o lint do AGP 9.4.1 está com crash interno
+neste projeto (`Index … out of bounds for length …` em
+`AndroidLintWorkAction` — Google issue 463233710, *"Linter crashes since
+AGP 9.0.0"*). Por isso o `lintRelease` explícito foi removido do workflow
+e `lint.checkReleaseBuilds = false` está em `android/app/build.gradle`
+(protege o `assembleRelease`, que rodaria o `lintVital` automático). O
+check de release é o `assembleDebug` (projeto Android de ponta a ponta +
+prova de que o caminho debug segue intacto), somado à verificação de
+assinatura antes do upload. Reavaliar ao atualizar o AGP.
+
 ## 7. Build local (opcional)
 
 Requer Android SDK (`ANDROID_HOME`) — **não roda no Termux** (sem SDK e
