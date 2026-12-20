@@ -55,6 +55,17 @@ android {
             }
         }
     }
+    lint {
+        // O linter do AGP 9 está com crash interno neste projeto
+        // ("Index … out of bounds for length …" em AndroidLintWorkAction —
+        // Google issue 463233710, "Linter crashes since AGP 9.0.0").
+        // Isso derrubava tanto o lintRelease explícito quanto o
+        // lintVitalRelease automático dentro do assembleRelease.
+        // Desativado até o upstream corrigir: o release segue validado por
+        // compilação, testes de unidade e verificação de assinatura no CI
+        // (ver .github/workflows/android-release.yml).
+        checkReleaseBuilds = false
+    }
 }
 
 dependencies {

@@ -144,9 +144,17 @@ jobs:
           echo "GRADLE_VERSION_FLAGS=$FLAGS" >> "$GITHUB_ENV"
           echo "Flags de versão:${FLAGS:- (padrão do build.gradle)}"
 
-      - name: Release checks (lint)
+      # O lint explícito (lintRelease) foi removido: o linter do AGP 9 tem
+      # crash interno neste projeto ("Index … out of bounds …" em
+      # AndroidLintWorkAction — Google issue 463233710, "Linter crashes
+      # since AGP 9.0.0"), e o lintVital automático do release está
+      # desativado em build.gradle (lint.checkReleaseBuilds = false) pela
+      # mesma razão. As validações de release são: preflight de segredos,
+      # keytool no keystore, testes de unidade, compilação e — antes do
+      # upload — verificação de assinatura (apksigner + META-INF).
+      - name: Release checks (testes de unidade)
         working-directory: android
-        run: ./gradlew $GRADLE_VERSION_FLAGS lintRelease
+        run: ./gradlew $GRADLE_VERSION_FLAGS testReleaseUnitTest
 
       - name: APK assinado (release)
         working-directory: android
