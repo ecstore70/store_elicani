@@ -864,5 +864,20 @@ export const ar: Messages = {
   "faq.saved": "تم حفظ السؤال.",
   "storefront.termsLink": "شروط الاستخدام",
   "storefront.privacyLink": "سياسة الخصوصية",
+  "settings.deleteAccount.title": "حذف الحساب",
+  "settings.deleteAccount.warning":
+    "سيؤدي هذا إلى حذف حسابك وكل ما يتعلق به نهائيًا: المتجر والمنتجات والطلبات والعملاء والصور والنطاقات والإعدادات. لا يمكن التراجع عن هذا الإجراء.",
+  "settings.deleteAccount.confirmLabel": "أدخل بريدك الإلكتروني للتأكيد",
+  "settings.deleteAccount.button": "احذف حسابي",
+  "settings.deleteAccount.errorMismatch":
+    "البريد الإلكتروني لا يطابق بريد حسابك.",
+  "settings.deleteAccount.errorFailed":
+    "تعذّر حذف حسابك. يُرجى المحاولة مرة أخرى.",
+  "deleteAccount.pageTitle": "حذف الحساب",
+  "deleteAccount.intro":
+    "يمكنك حذف حسابك وجميع بياناتك نهائيًا في أي وقت. سجّل الدخول وأكّد بريدك الإلكتروني للمتابعة.",
+  "deleteAccount.signInCta": "سجّل الدخول لحذف الحساب",
+  "deleteAccount.deleted": "تم حذف حسابك وجميع بياناتك.",
+  "deleteAccount.backHome": "العودة إلى الصفحة الرئيسية",
   "storefront.faqLink": "FAQ",
 };

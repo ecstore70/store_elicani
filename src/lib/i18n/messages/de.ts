@@ -868,5 +868,22 @@ export const de: Messages = {
   "faq.saved": "Frage gespeichert.",
   "storefront.termsLink": "Nutzungsbedingungen",
   "storefront.privacyLink": "Datenschutzerklärung",
+  "settings.deleteAccount.title": "Konto löschen",
+  "settings.deleteAccount.warning":
+    "Dies löscht Ihr Konto und alles damit Verbundene endgültig: Shop, Produkte, Bestellungen, Kunden, Bilder, Domains und Einstellungen. Dies kann nicht rückgängig gemacht werden.",
+  "settings.deleteAccount.confirmLabel":
+    "Geben Sie Ihre E-Mail-Adresse zur Bestätigung ein",
+  "settings.deleteAccount.button": "Mein Konto löschen",
+  "settings.deleteAccount.errorMismatch":
+    "Die E-Mail-Adresse stimmt nicht mit der Ihres Kontos überein.",
+  "settings.deleteAccount.errorFailed":
+    "Ihr Konto konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
+  "deleteAccount.pageTitle": "Konto löschen",
+  "deleteAccount.intro":
+    "Sie können Ihr Konto und alle zugehörigen Daten jederzeit endgültig löschen. Melden Sie sich an und bestätigen Sie Ihre E-Mail-Adresse, um fortzufahren.",
+  "deleteAccount.signInCta": "Anmelden, um das Konto zu löschen",
+  "deleteAccount.deleted":
+    "Ihr Konto und alle zugehörigen Daten wurden gelöscht.",
+  "deleteAccount.backHome": "Zurück zur Startseite",
   "storefront.faqLink": "FAQ",
 };

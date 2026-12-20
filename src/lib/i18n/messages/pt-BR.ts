@@ -871,5 +871,20 @@ export const ptBR: Messages = {
   "faq.saved": "Pergunta salva.",
   "storefront.termsLink": "Termos de Uso",
   "storefront.privacyLink": "Política de Privacidade",
+  "settings.deleteAccount.title": "Eliminar conta",
+  "settings.deleteAccount.warning":
+    "Isto elimina permanentemente a sua conta e tudo o que está ligado a ela: loja, produtos, pedidos, clientes, imagens, domínios e definições. Não pode ser desfeito.",
+  "settings.deleteAccount.confirmLabel": "Digite o seu e-mail para confirmar",
+  "settings.deleteAccount.button": "Eliminar a minha conta",
+  "settings.deleteAccount.errorMismatch":
+    "O e-mail não corresponde ao e-mail da sua conta.",
+  "settings.deleteAccount.errorFailed":
+    "Não foi possível eliminar a sua conta. Tente novamente.",
+  "deleteAccount.pageTitle": "Eliminar conta",
+  "deleteAccount.intro":
+    "Pode eliminar permanentemente a sua conta e todos os seus dados a qualquer momento. Inicie sessão e confirme o seu e-mail para continuar.",
+  "deleteAccount.signInCta": "Iniciar sessão para eliminar a conta",
+  "deleteAccount.deleted": "A sua conta e todos os seus dados foram eliminados.",
+  "deleteAccount.backHome": "Voltar ao início",
   "storefront.faqLink": "FAQ",
 };

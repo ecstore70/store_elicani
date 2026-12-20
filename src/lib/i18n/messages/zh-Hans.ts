@@ -834,5 +834,18 @@ export const zhHans: Messages = {
   "faq.saved": "问题已保存。",
   "storefront.termsLink": "使用条款",
   "storefront.privacyLink": "隐私政策",
+  "settings.deleteAccount.title": "注销账户",
+  "settings.deleteAccount.warning":
+    "此操作将永久删除您的账户及其所有关联内容：店铺、产品、订单、客户、图片、域名和设置。此操作无法撤销。",
+  "settings.deleteAccount.confirmLabel": "输入您的邮箱以确认",
+  "settings.deleteAccount.button": "注销我的账户",
+  "settings.deleteAccount.errorMismatch": "邮箱与您账户的邮箱不匹配。",
+  "settings.deleteAccount.errorFailed": "无法注销账户，请重试。",
+  "deleteAccount.pageTitle": "注销账户",
+  "deleteAccount.intro":
+    "您可以随时永久注销账户及全部数据。请登录并确认您的邮箱以继续。",
+  "deleteAccount.signInCta": "登录以注销账户",
+  "deleteAccount.deleted": "您的账户及全部数据已被删除。",
+  "deleteAccount.backHome": "返回首页",
   "storefront.faqLink": "FAQ",
 };

@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getSiteUrl } from "@/lib/env";
+import { requireUser } from "@/lib/auth/session";
+import { getSiteUrl, getSupabaseServiceRoleKey, getSupabaseUrl } from "@/lib/env";
 import { getTranslator } from "@/lib/i18n/locale";
 import type { MessageKey } from "@/lib/i18n/messages/en";
 import type { Translator } from "@/lib/i18n/translate";
@@ -274,4 +275,70 @@ export async function resetPasswordAction(
   await supabase.auth.signOut();
   revalidatePath("/", "layout");
   redirect("/login?reset=1");
+}
+
+/**
+ * Elimina a CONTA do usuário autenticado e TODOS os seus dados.
+ *
+ * Qualquer usuário autenticado pode chamar (rota pública /delete-account —
+ * também é o link de elimina de conta do Play Console — e o card nas
+ * Configurações do painel).
+ *
+ * Segurança em duas camadas:
+ *  • o id vem da SESSÃO (requireUser) — nunca do formulário: só é
+ *    possível eliminar a PRÓPRIA conta;
+ *  • o servidor revalida o e-mail digitado (confirmEmail).
+ *
+ * A exclusão vai para a Admin API do Supabase (service role, só no
+ * servidor): o DELETE de `auth.users` dispara as cascatas do schema
+ * (profiles → stores → produtos, pedidos, mídia, FAQ, domínios) num
+ * único statement. A chave jamais sai do servidor.
+ */
+export async function deleteAccountAction(
+  _prevState: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const t = await getTranslator();
+  const user = await requireUser();
+
+  const confirmEmail = String(formData.get("confirmEmail") ?? "")
+    .trim()
+    .toLowerCase();
+  if (!confirmEmail || confirmEmail !== (user.email ?? "").trim().toLowerCase()) {
+    return { error: t("settings.deleteAccount.errorMismatch"), notice: null };
+  }
+
+  let response: Response;
+  try {
+    const serviceKey = getSupabaseServiceRoleKey();
+    response = await fetch(
+      `${getSupabaseUrl()}/auth/v1/admin/users/${user.id}`,
+      {
+        method: "DELETE",
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+        },
+      },
+    );
+  } catch {
+    return { error: t("settings.deleteAccount.errorFailed"), notice: null };
+  }
+
+  if (!response.ok) {
+    return { error: t("settings.deleteAccount.errorFailed"), notice: null };
+  }
+
+  // A sessão no servidor já é inválida (usuário apagado) — limpa os
+  // cookies locais mesmo assim para o cliente não carregar um JWT morto.
+  try {
+    const supabase = await createClient();
+    await supabase.auth.signOut();
+  } catch {
+    // Usuário já não existe no Auth — os cookies são descartados no
+    // redirect; a próxima requisição falha no getUser e cai no /login.
+  }
+
+  revalidatePath("/", "layout");
+  redirect("/delete-account?deleted=1");
 }

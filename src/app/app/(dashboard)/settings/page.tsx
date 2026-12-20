@@ -5,6 +5,7 @@ import { PoliciesForm } from "@/components/store/policies-form";
 import { FaqManager } from "@/components/store/faq-manager";
 import { DomainsCard } from "@/components/store/domains-card";
 import { LocaleSelector } from "@/components/shared/locale-selector";
+import { DeleteAccountCard } from "@/components/auth/delete-account-card";
 import { Separator } from "@/components/ui/separator";
 import {
   Card,
@@ -113,6 +114,11 @@ export default async function SettingsPage() {
           />
         </CardContent>
       </Card>
+
+      {/* Zona de perigo — eliminação da conta e de TODOS os dados
+          (mesma server action da página pública /delete-account, que é o
+          link de elimina de conta exigido pelo Play Console). */}
+      <DeleteAccountCard locale={locale} email={user.email ?? ""} />
     </div>
   );
 }

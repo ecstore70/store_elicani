@@ -383,7 +383,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     pathname === "/login" ||
     pathname === "/signup" ||
     pathname === "/forgot-password" ||
-    pathname === "/reset-password";
+    pathname === "/reset-password" ||
+    // /delete-account é a página de eliminação de conta (link exigido no
+    // Play Console para "solicitações de eliminação de conta"): fica no
+    // host canônico do app por consistência com as rotas de auth.
+    pathname === "/delete-account";
   if (isAuthOnlyPath && hostname !== canonicalHost) {
     const url = request.nextUrl.clone();
     url.hostname = canonicalHost;

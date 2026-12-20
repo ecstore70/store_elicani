@@ -870,6 +870,21 @@ export const en = {
   "faq.saved": "Question saved.",
   "storefront.termsLink": "Terms of Use",
   "storefront.privacyLink": "Privacy Policy",
+  "settings.deleteAccount.title": "Delete account",
+  "settings.deleteAccount.warning":
+    "This permanently deletes your account and everything linked to it: your store, products, orders, customers, images, domains and settings. This cannot be undone.",
+  "settings.deleteAccount.confirmLabel": "Type your email to confirm",
+  "settings.deleteAccount.button": "Delete my account",
+  "settings.deleteAccount.errorMismatch":
+    "The email doesn't match your account email.",
+  "settings.deleteAccount.errorFailed":
+    "We couldn't delete your account. Please try again.",
+  "deleteAccount.pageTitle": "Delete account",
+  "deleteAccount.intro":
+    "You can permanently delete your account and all its data at any time. Sign in and confirm your email to proceed.",
+  "deleteAccount.signInCta": "Sign in to delete your account",
+  "deleteAccount.deleted": "Your account and all its data have been deleted.",
+  "deleteAccount.backHome": "Back to home",
   "storefront.faqLink": "FAQ",
 } as const;
 

@@ -867,5 +867,22 @@ export const fr: Messages = {
   "faq.saved": "Question enregistrée.",
   "storefront.termsLink": "Conditions d'utilisation",
   "storefront.privacyLink": "Politique de confidentialité",
+  "settings.deleteAccount.title": "Supprimer le compte",
+  "settings.deleteAccount.warning":
+    "Cette action supprime définitivement votre compte et tout ce qui y est associé : boutique, produits, commandes, clients, images, domaines et paramètres. Elle est irréversible.",
+  "settings.deleteAccount.confirmLabel":
+    "Saisissez votre e-mail pour confirmer",
+  "settings.deleteAccount.button": "Supprimer mon compte",
+  "settings.deleteAccount.errorMismatch":
+    "L'e-mail ne correspond pas à celui de votre compte.",
+  "settings.deleteAccount.errorFailed":
+    "Impossible de supprimer votre compte. Veuillez réessayer.",
+  "deleteAccount.pageTitle": "Supprimer le compte",
+  "deleteAccount.intro":
+    "Vous pouvez supprimer définitivement votre compte et toutes ses données à tout moment. Connectez-vous et confirmez votre e-mail pour continuer.",
+  "deleteAccount.signInCta": "Se connecter pour supprimer le compte",
+  "deleteAccount.deleted":
+    "Votre compte et toutes ses données ont été supprimés.",
+  "deleteAccount.backHome": "Retour à l'accueil",
   "storefront.faqLink": "FAQ",
 };

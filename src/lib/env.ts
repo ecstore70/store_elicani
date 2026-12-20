@@ -27,6 +27,20 @@ export function getSupabaseAnonKey(): string {
 }
 
 /**
+ * Chave "service_role" — PRIVILEGIADA, uso EXCLUSIVO do servidor
+ * (server actions / route handlers). Nunca deve aparecer em "use client"
+ * nem em variáveis NEXT_PUBLIC_. Usada pela eliminação de conta
+ * (`deleteAccountAction` → Admin API), que apaga o usuário e, em cascata,
+ * todos os dados vinculados.
+ */
+export function getSupabaseServiceRoleKey(): string {
+  return requireEnv(
+    "SUPABASE_SERVICE_ROLE_KEY",
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+  );
+}
+
+/**
  * Base da APLICAÇÃO do lojista: autenticação e painel.
  *
  *   produção: https://app.elicani.site

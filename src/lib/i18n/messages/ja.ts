@@ -866,5 +866,21 @@ export const ja: Messages = {
   "faq.saved": "質問を保存しました。",
   "storefront.termsLink": "利用規約",
   "storefront.privacyLink": "プライバシーポリシー",
+  "settings.deleteAccount.title": "アカウント削除",
+  "settings.deleteAccount.warning":
+    "これにより、アカウントと関連するすべてのデータ（ストア、商品、注文、顧客、画像、ドメイン、設定）が完全に削除されます。この操作は取り消せません。",
+  "settings.deleteAccount.confirmLabel":
+    "確認のためにメールアドレスを入力してください",
+  "settings.deleteAccount.button": "アカウントを削除する",
+  "settings.deleteAccount.errorMismatch":
+    "メールアドレスがアカウントのものと一致しません。",
+  "settings.deleteAccount.errorFailed":
+    "アカウントを削除できませんでした。もう一度お試しください。",
+  "deleteAccount.pageTitle": "アカウント削除",
+  "deleteAccount.intro":
+    "いつでもアカウントとすべてのデータを完全に削除できます。ログインしてメールアドレスを確認してください。",
+  "deleteAccount.signInCta": "ログインしてアカウントを削除",
+  "deleteAccount.deleted": "アカウントとすべてのデータが削除されました。",
+  "deleteAccount.backHome": "ホームに戻る",
   "storefront.faqLink": "FAQ",
 };
