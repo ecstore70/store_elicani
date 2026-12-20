@@ -41,3 +41,9 @@ next-env.d.ts
 
 # supabase (cache local do CLI — nunca deve ser versionado)
 supabase/.temp/
+
+# android / capacitor — signing de release (keystore vive FORA do repo, em
+# ~/elicani-android-signing/; NUNCA commitar o keystore nem sua cópia base64)
+*.keystore
+*.keystore.b64
+*.jks

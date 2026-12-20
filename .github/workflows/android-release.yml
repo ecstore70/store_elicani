@@ -1,0 +1,226 @@
+name: Android Release (APK + AAB assinados)
+
+# Gera APK de teste + AAB do Google Play ASSINADOS com o keystore de
+# produção. Segredos vêm exclusivamente do GitHub Actions Secrets; o
+# keystore é reconstituído em $RUNNER_TEMP, validado com keytool, usado
+# apenas pelos passos Gradle de release e removido ao final (mesmo em
+# falha). Nenhum valor sensível é impresso em log.
+#
+# Configuração única necessária (secrets + variáveis públicas):
+#   → docs/android-release.md
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "versionCode opcional p/ Play (ex.: 2). Vazio = padrão do build.gradle."
+        required: false
+        default: ""
+      version_name:
+        description: "versionName opcional (ex.: 1.0.1). Vazio = padrão do build.gradle."
+        required: false
+        default: ""
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build assinado (APK + AAB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      # --- Config pública do web (não são credenciais) -----------------------
+      # Origem preferida: Settings → Secrets and variables → Actions →
+      # Variables. Fallbacks = URLs de produção (documentadas em .env.example).
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://app.elicani.site' }}
+      NEXT_PUBLIC_MARKETING_URL: ${{ vars.NEXT_PUBLIC_MARKETING_URL || 'https://elicani.site' }}
+      NEXT_PUBLIC_STORE_DOMAIN: ${{ vars.NEXT_PUBLIC_STORE_DOMAIN || 'elicani.site' }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL || '' }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || '' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Preflight — segredos de assinatura presentes
+        env:
+          KSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=""
+          [ -n "$KSTORE_B64" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -n "$KSTORE_PASSWORD" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -n "$KEY_ALIAS" ] || missing="$missing ANDROID_KEY_ALIAS"
+          [ -n "$KEY_PASSWORD" ] || missing="$missing ANDROID_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Secrets ausentes:$missing — GitHub → Settings → Secrets and variables → Actions → Secrets (ver docs/android-release.md)."
+            exit 1
+          fi
+          echo "Segredos de assinatura presentes (valores nunca exibidos)."
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Dependências (npm ci)
+        run: npm ci
+
+      - name: Build da aplicação Next.js (web)
+        run: npx next build --webpack
+
+      - name: Capacitor sync
+        run: npx cap sync android
+
+      - name: Java (Temurin) + cache Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Verifica Android SDK no runner
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
+            echo "::error::Android SDK ausente no runner (ANDROID_HOME/ANDROID_SDK_ROOT)."
+            exit 1
+          fi
+          echo "Android SDK: $SDK"
+
+      - name: Reconstroi keystore de produção (temporário)
+        env:
+          KSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          KS="$RUNNER_TEMP/elicani-release.keystore"
+          # Decodifica SEM exibir o conteúdo: a variável vai direto ao pipe.
+          printf '%s' "$KSTORE_B64" | base64 --decode > "$KS"
+          if [ ! -s "$KS" ]; then
+            echo "::error::Keystore decodificado vazio — confira ANDROID_KEYSTORE_BASE64."
+            exit 1
+          fi
+          # Valida arquivo + senha + alias de uma vez. keytool não recebe
+          # a senha por prompt (não imprime segredos nem fica pendente).
+          if ! keytool -list -keystore "$KS" -storepass "$KSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null 2>&1; then
+            echo "::error::Keystore inválido: senha ou alias não conferem."
+            exit 1
+          fi
+          echo "Keystore de produção validado. Arquivo temporário — sai ao final do job."
+
+      - name: Flags de versionamento (opcionais)
+        env:
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          set -euo pipefail
+          FLAGS=""
+          if [ -n "$INPUT_VERSION_CODE" ]; then
+            case "$INPUT_VERSION_CODE" in
+              *[!0-9]*) echo "::error::version_code deve conter apenas dígitos (ex.: 2)."; exit 1 ;;
+            esac
+            FLAGS="$FLAGS -PversionCode=$INPUT_VERSION_CODE"
+          fi
+          if [ -n "$INPUT_VERSION_NAME" ]; then
+            case "$INPUT_VERSION_NAME" in
+              *[!0-9.]*) echo "::error::version_name deve conter apenas dígitos e pontos (ex.: 1.0.1)."; exit 1 ;;
+            esac
+            FLAGS="$FLAGS -PversionName=$INPUT_VERSION_NAME"
+          fi
+          echo "GRADLE_VERSION_FLAGS=$FLAGS" >> "$GITHUB_ENV"
+          echo "Flags de versão:${FLAGS:- (padrão do build.gradle)}"
+
+      - name: Release checks (lint)
+        working-directory: android
+        run: ./gradlew $GRADLE_VERSION_FLAGS lintRelease
+
+      - name: APK assinado (release)
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/elicani-release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew $GRADLE_VERSION_FLAGS assembleRelease
+
+      - name: AAB assinado (Google Play)
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/elicani-release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew $GRADLE_VERSION_FLAGS bundleRelease
+
+      - name: Verifica assinatura (APK + AAB)
+        run: |
+          set -euo pipefail
+          AAB="$(ls android/app/build/outputs/bundle/release/*.aab 2>/dev/null || true)"
+          APK="$(ls android/app/build/outputs/apk/release/*.apk 2>/dev/null || true)"
+          if [ -z "$AAB" ]; then echo "::error::AAB não encontrado."; exit 1; fi
+          if [ -z "$APK" ]; then echo "::error::APK não encontrado."; exit 1; fi
+          case "$APK" in
+            *unsigned*) echo "::error::APK gerado SEM assinatura."; exit 1 ;;
+          esac
+          # AAB é assinado no esquema JAR: precisa do certificado em META-INF.
+          if ! unzip -l "$AAB" | grep -qE 'META-INF/[A-Za-z0-9_.-]+\.(RSA|DSA|EC)'; then
+            echo "::error::AAB sem certificado de assinatura."; exit 1
+          fi
+          # APK: verificação forte com apksigner (v2/v3), com fallback v1.
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          APKSIGNER="$(find "$SDK/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$APK" > /dev/null
+            echo "APK: assinatura verificada via apksigner."
+          elif unzip -l "$APK" | grep -qE 'META-INF/[A-Za-z0-9_.-]+\.(RSA|DSA|EC)'; then
+            echo "APK: certificado de assinatura presente."
+          else
+            echo "::error::APK sem certificado de assinatura."; exit 1
+          fi
+          echo "OK: APK e AAB assinados com o keystore de produção."
+
+      - name: Upload AAB (artefato principal — Google Play)
+        uses: actions/upload-artifact@v4
+        with:
+          name: elicani-release-aab
+          path: android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+
+      - name: Upload APK (teste em dispositivo)
+        uses: actions/upload-artifact@v4
+        with:
+          name: elicani-release-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Resumo do build
+        if: success()
+        run: |
+          {
+            echo "## Elicani — build Android assinado"
+            echo ""
+            echo "| Artefato | Conteúdo | Uso |"
+            echo "| --- | --- | --- |"
+            echo "| \`elicani-release-aab\` | \`app-release.aab\` | **Google Play (principal)** |"
+            echo "| \`elicani-release-apk\` | \`app-release.apk\` | Teste em dispositivo |"
+            echo ""
+            echo "versionCode/versionName: input do workflow ou padrão do \`build.gradle\` (1 / \"1.0\")."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove keystore temporário
+        if: always()
+        run: rm -f "$RUNNER_TEMP/elicani-release.keystore"
