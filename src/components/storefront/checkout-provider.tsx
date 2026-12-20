@@ -11,6 +11,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { Capacitor } from "@capacitor/core";
 import { formatCurrency } from "@/lib/currency";
 import type { Locale } from "@/lib/i18n/config";
 import type { StorefrontStrings } from "@/lib/storefront/strings";
@@ -439,11 +440,16 @@ export function CheckoutProvider({
       orderRef,
     });
 
-    window.open(
-      `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(message)}`,
-      "_blank",
-      "noopener,noreferrer",
-    );
+    const whatsappUrl = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(message)}`;
+    if (Capacitor.isNativePlatform()) {
+      // App: window.open sem onCreateWindow no BridgeWebChromeClient pode
+      // ser engolido pelo WebView. assign passa por shouldOverrideUrlLoading
+      // → Bridge.launchIntent → wa.me fora da allowlist → ACTION_VIEW →
+      // WhatsApp/Chrome abre FORA e a vitrine permanece no app.
+      window.location.assign(whatsappUrl);
+    } else {
+      window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+    }
     // Encomenda gravada + WhatsApp acionado → rascunho, token e carrinho
     // limpos: não há como "reenviar sem querer" a mesma compra.
     draftStore.clear();

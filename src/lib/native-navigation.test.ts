@@ -127,9 +127,14 @@ describe("native: política externa preservada (sai do app)", () => {
     assert.match(shell, /href=\{whatsappHref\}\s+target="_blank"/);
   });
 
-  it("checkout continua abrindo o wa.me fora (window.open externo)", () => {
+  it("checkout abre o wa.me fora: assign no app, window.open na web", () => {
     const src = file("src/components/storefront/checkout-provider.tsx");
-    assert.match(src, /window\.open\(\s*`https:\/\/wa\.me\//);
+    assert.match(src, /https:\/\/wa\.me\/\$\{whatsappDigits\}/);
+    assert.match(src, /Capacitor\.isNativePlatform\(\)/);
+    // No app: assign → shouldOverrideUrlLoading → launchIntent → ACTION_VIEW
+    // (window.open sem onCreateWindow pode ser engolido pelo WebView).
+    assert.match(src, /window\.location\.assign\(whatsappUrl\)/);
+    assert.match(src, /window\.open\(whatsappUrl, "_blank"/);
   });
 
   it("redes sociais mantêm target=_blank", () => {
